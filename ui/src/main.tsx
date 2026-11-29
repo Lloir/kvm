@@ -115,7 +115,7 @@ function ErrorBoundary() {
         <div className="w-full max-w-2xl">
           <EmptyCard
             IconElm={ExclamationTriangleIcon}
-            iconClassName="text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]"
+            iconClassName="text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]"
             headline="Oh no!"
             description="Something went wrong. Please try again later or contact support"
             BtnElm={

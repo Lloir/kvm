@@ -37,7 +37,7 @@ const LoadingOverlay: React.FC = () => {
     <div className="absolute inset-0 bg-white/50 dark:bg-slate-800/50 flex items-center justify-center z-10 rounded-lg">
       <div className="bg-white dark:bg-slate-800 rounded-lg p-6 shadow-lg border border-slate-200 dark:border-slate-700">
         <div className="flex items-center gap-3">
-          <LuRefreshCw className="h-5 w-5 animate-spin text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+          <LuRefreshCw className="h-5 w-5 animate-spin text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
           <span className="text-sm font-medium">{$at("Processing...")}</span>
         </div>
       </div>
@@ -504,7 +504,7 @@ export default function StorageSpaceBar({ percentageUsed, bytesUsed, bytesFree }
       </div>
       <div className="h-3.5 w-full overflow-hidden rounded-xs bg-slate-200 dark:bg-slate-700">
         <div
-          className="h-full rounded-xs bg-[rgba(22,152,217,1)] transition-all duration-300 ease-in-out dark:bg-[rgba(45,106,229,1)]"
+          className="h-full rounded-xs bg-[rgba(29,95,214,1)] transition-all duration-300 ease-in-out dark:bg-[rgba(47,111,224,1)]"
           style={{ width: `${percentageUsed}%` }}
         />
       </div>

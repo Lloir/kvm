@@ -404,7 +404,7 @@ export function FileUploader({
                             </div>
 
                         </div>
-                        <div style={{fontSize: "14px",fontWeight: "400"}} className=" text-[rgba(22,152,217,1)] dark:text-white">
+                        <div style={{fontSize: "14px",fontWeight: "400"}} className=" text-[rgba(29,95,214,1)] dark:text-white">
                           {incompleteFileName 
                             ? (
                                 <div className="flex flex-col items-center gap-1">
@@ -426,7 +426,7 @@ export function FileUploader({
                         <div className="inline-block">
                           <Card>
                             <div className="p-1">
-                              <LuUpload className="h-4 w-4 shrink-0 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+                              <LuUpload className="h-4 w-4 shrink-0 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
                             </div>
                           </Card>
                         </div>
@@ -439,7 +439,7 @@ export function FileUploader({
                         <div className="w-full space-y-2">
                           <div className="h-3.5 w-full overflow-hidden rounded-full bg-slate-300 dark:bg-slate-700">
                             <div
-                              className="h-3.5 rounded-full bg-[rgba(22,152,217,1)] transition-all duration-500 ease-linear dark:bg-[rgba(45,106,229,1)]"
+                              className="h-3.5 rounded-full bg-[rgba(29,95,214,1)] transition-all duration-500 ease-linear dark:bg-[rgba(47,111,224,1)]"
                               style={{ width: `${uploadProgress}%` }}
                             ></div>
                           </div>

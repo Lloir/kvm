@@ -8,7 +8,7 @@ import Setting1Svg from "@assets/second/set1.svg?react";
 import ZhongDuanSvg from "@assets/second/zhongduan.svg?react";
 import ZhongDuanSvg2 from "@assets/second/zhongduan2.svg?react";
 
-import LogoLuckfox from "@assets/logo-luckfox.png";
+import Brand from "@/components/Brand";
 import { useHidStore, useUiStore } from "@/hooks/stores";
 import MacroTopBar from "@/layout/components_side/Macros/MacroTopBar";
 import { BarsPinButton } from "@/layout/core/bar_autohide";
@@ -127,7 +127,7 @@ export default function MobileTopBar({ requestFullscreen }: { requestFullscreen:
                   h-full w-1/6 flex justify-center items-center cursor-pointer relative
                   transition-all duration-200 ease-in-out
                   hover:bg-gray-50
-                  ${button.selected ? "text-[rgba(22,152,217,1)]" : `text-black ${dark_font_style}`}
+                  ${button.selected ? "text-[rgba(29,95,214,1)]" : `text-black ${dark_font_style}`}
                 `}
               >
                 <button.icon        style={{
@@ -187,15 +187,5 @@ function ToolsToggleButton() {
 }
 
 function Logo() {
-  return (
-    <a
-      href="https://wiki.luckfox.com/intro/"
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex items-center gap-4 -ml-3"
-    >
-      <img src={LogoLuckfox} alt="Luckfox Logo" className="h-[20px] dark:hidden" />
-      <img src={LogoLuckfox} alt="Luckfox Logo" className="hidden h-[20px] dark:block" />
-    </a>
-  );
+  return <Brand size={20} />;
 }

@@ -545,8 +545,8 @@ function AccessContent({ setOpenDialog }: { setOpenDialog: (open: boolean) => vo
                   flex-1 min-w-[120px] px-6 py-3 text-sm font-medium transition-all duration-200 border-y border-r first:border-l first:rounded-l-lg last:rounded-r-lg flex items-center justify-center gap-2
                   ${
                     activeTab === tab.id
-                      ? "!bg-[rgba(22,152,217,1)] dark:!bg-[rgba(45,106,229,1))] !text-white border-[rgba(22,152,217,1)] dark:border-[rgba(45,106,229,1)]"
-                      : "bg-transparent text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-[rgba(22,152,217,1)] dark:hover:border-[rgba(45,106,229,1)] hover:text-[rgba(22,152,217,1)] dark:hover:text-[rgba(45,106,229,1)]"
+                      ? "!bg-[rgba(29,95,214,1)] dark:!bg-[rgba(47,111,224,1)] !text-white border-[rgba(29,95,214,1)] dark:border-[rgba(47,111,224,1)]"
+                      : "bg-transparent text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-[rgba(29,95,214,1)] dark:hover:border-[rgba(47,111,224,1)] hover:text-[rgba(29,95,214,1)] dark:hover:text-[rgba(47,111,224,1)]"
                   }
                 `}
               >
@@ -586,7 +586,7 @@ function AccessContent({ setOpenDialog }: { setOpenDialog: (open: boolean) => vo
                         </div>
 
                         {tailScaleBusy && (
-                          <div className="flex items-center text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]">
+                          <div className="flex items-center text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]">
                             <LoadingSpinner className="h-4 w-4" />
                           </div>
                         )}

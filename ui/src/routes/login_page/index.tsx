@@ -2,7 +2,7 @@ import { Radio, Button, Typography, Image } from "antd";
 import { ActionFunctionArgs, redirect } from "react-router-dom";
 import { isMobile } from 'react-device-detect';
 
-import LogoLuckfox from "@assets/logo-luckfox.png";
+import Brand from "@/components/Brand";
 import AuthMethodCard, { AuthenticationMethod } from "@routes/login_page/AuthMethodCard";
 import api from "@/api";
 import { DEVICE_API } from "@/ui.config";
@@ -74,15 +74,11 @@ export default function LocalAuthPage() {
     <div className={"h-full w-full flex flex-col"}>
       <DashboardNavbar isLoggedIn={false} />
 
-      <div className={`flex justify-center items-center flex-col h-full w-full bg-[rgba(249,249,249,1)] dark:bg-black`} style={{ textAlign: "center" }}>
+      <div className={`flex justify-center items-center flex-col h-full w-full bg-[rgba(244,246,249,1)] dark:bg-black`} style={{ textAlign: "center" }}>
         <div
           className={`flex justify-between items-center flex-col ${isMobile ? "w-[100%] h-[60%] px-[20px]" : "w-[50%] h-[60%]"}`}>
           <div>
-            <Image
-              src={LogoLuckfox}
-              preview={false}
-              style={{ width: 48, height: 48, marginBottom: 16 }}
-            />
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}><Brand size={40} wordmark={false} /></div>
             <Title level={3} style={{
               margin: 0,
               color: isDark ? "#FFF" : "#000",

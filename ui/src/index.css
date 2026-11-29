@@ -146,6 +146,43 @@
 
 html {
   @apply scroll-smooth;
+  /* Larger base text: every rem-based size scales with it (default 16px -> 17px). */
+  font-size: 106.25%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: 0.005em;
+}
+
+/* Always-visible keyboard focus, in the accent colour. */
+:focus-visible {
+  outline: 2px solid rgba(29, 95, 214, 1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.dark :focus-visible {
+  outline-color: rgba(120, 165, 255, 1);
+}
+/* Text fields draw their own focus ring on the wrapper; don't double it on the inner input. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 html,

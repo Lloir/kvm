@@ -38,7 +38,7 @@ export function PreUploadedImageItem({
       className={cx(
         "flex w-full cursor-pointer items-center justify-between p-3 transition-colors",
         {
-          "bg-[rgba(22,152,217,0.5)] dark:bg-[rgba(45,106,229,0.5)]": isSelected,
+          "bg-[rgba(29,95,214,0.5)] dark:bg-[rgba(47,111,224,0.5)]": isSelected,
           "hover:bg-gray-50 dark:hover:bg-slate-700/50": !isSelected,
           "cursor-default": isIncomplete,
         },
@@ -108,7 +108,7 @@ export function PreUploadedImageItem({
                 checked={isSelected}
                 onChange={onSelected}
                 name={name}
-                className="form-radio h-3 w-3 border-slate-800/30 bg-white text-[rgba(22,152,217,1)] focus:ring-blue-500 disabled:opacity-30 dark:border-slate-300/20 dark:text-[rgba(45,106,229,1)]"
+                className="form-radio h-3 w-3 border-slate-800/30 bg-white text-[rgba(29,95,214,1)] focus:ring-blue-500 disabled:opacity-30 dark:border-slate-300/20 dark:text-[rgba(47,111,224,1)]"
                 onClick={e => e.stopPropagation()} // Prevent double-firing of onSelect
             />
         )}

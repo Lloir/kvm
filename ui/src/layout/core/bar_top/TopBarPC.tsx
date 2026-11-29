@@ -17,7 +17,7 @@ import {
 import Container from "@components/Container";
 import { cx } from "@/cva.config";
 import { useJsonRpc } from "@/hooks/useJsonRpc";
-import LogoLuckfox from "@assets/logo-luckfox.png";
+import Brand from "@/components/Brand";
 import MacroTopBar from "@/layout/components_side/Macros/MacroTopBar";
 import { BarsPinButton } from "@/layout/core/bar_autohide";
 import { dark_bg2_style } from "@/layout/theme_color";
@@ -61,15 +61,7 @@ export default function TopBarPC({
           className="flex flex-wrap items-center justify-between"
         >
           <div className="relative flex flex-wrap items-center gap-y-2">
-            <a
-              href="https://wiki.luckfox.com/intro/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-4 -ml-3"
-            >
-              <img src={LogoLuckfox} alt="" className="h-[20px] dark:hidden" />
-              <img src={LogoLuckfox} alt="" className="hidden h-[20px] dark:block" />
-            </a>
+            <span className="flex items-center gap-4 pr-2"><Brand size={20} /></span>
 
             <Popover>
               <PopoverButton as={Fragment}>

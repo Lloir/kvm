@@ -524,7 +524,7 @@ function LocalPackageUpload({
                 </div>
                 <div
                   style={{ fontSize: "14px", fontWeight: "400" }}
-                  className="text-[rgba(22,152,217,1)] dark:text-white"
+                  className="text-[rgba(29,95,214,1)] dark:text-white"
                 >
                   {$at("Choose upgrade package (.zip)")}
                 </div>
@@ -576,12 +576,12 @@ function LocalPackageStepTimeline({
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             {showSpinner ? (
-              <LoadingSpinner className="h-5 w-5 text-[rgba(22,152,217,1)] dark:text-[rgba(120,184,255,1)]" />
+              <LoadingSpinner className="h-5 w-5 text-[rgba(29,95,214,1)] dark:text-[rgba(120,184,255,1)]" />
             ) : null}
             <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{title}</p>
           </div>
           {statusText ? (
-            <span className="text-xs font-medium text-[rgba(22,152,217,1)] dark:text-[rgba(120,184,255,1)]">
+            <span className="text-xs font-medium text-[rgba(29,95,214,1)] dark:text-[rgba(120,184,255,1)]">
               {statusText}
             </span>
           ) : null}
@@ -598,7 +598,7 @@ function LocalPackageStepTimeline({
               <span
                 className={`h-3 w-3 shrink-0 rounded-full border transition-colors duration-300 ${
                   active
-                    ? "border-[rgba(22,152,217,1)] bg-[rgba(22,152,217,1)] dark:border-[rgba(120,184,255,1)] dark:bg-[rgba(120,184,255,1)]"
+                    ? "border-[rgba(29,95,214,1)] bg-[rgba(29,95,214,1)] dark:border-[rgba(120,184,255,1)] dark:bg-[rgba(120,184,255,1)]"
                     : "border-sky-200 bg-white dark:border-slate-600 dark:bg-slate-800"
                 }`}
               />
@@ -607,7 +607,7 @@ function LocalPackageStepTimeline({
                   <span
                     className={`absolute left-0 top-0 h-full rounded-full transition-all duration-300 ${
                       stepNumber < clampedStep || (stepNumber === clampedStep && clampedTransitionProgress > 0)
-                        ? "bg-[rgba(22,152,217,1)] dark:bg-[rgba(120,184,255,1)]"
+                        ? "bg-[rgba(29,95,214,1)] dark:bg-[rgba(120,184,255,1)]"
                         : "bg-transparent"
                     }`}
                     style={{
@@ -883,7 +883,7 @@ function LoadingState({
           <div
             ref={progressBarRef}
             style={{ width: progressWidth }}
-            className="h-2.5 bg-[rgba(22,152,217,1)] dark:bg-[rgba(45,106,229,1)] transition-all duration-1000 ease-in-out"
+            className="h-2.5 bg-[rgba(29,95,214,1)] dark:bg-[rgba(47,111,224,1)] transition-all duration-1000 ease-in-out"
           ></div>
         </div>
         <div className="mt-4">
@@ -992,7 +992,7 @@ function UpdatingDeviceState({
         <Card className="space-y-4 p-4">
           {areAllUpdatesComplete() ? (
             <div className="my-2 flex flex-col items-center space-y-2 text-center">
-              <LoadingSpinner className="h-6 w-6 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+              <LoadingSpinner className="h-6 w-6 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
               <div className="flex justify-between text-sm text-slate-600 dark:text-slate-300">
                 <span className="font-medium text-black dark:text-white">
                   {$at("Rebooting to complete the update...")}
@@ -1003,7 +1003,7 @@ function UpdatingDeviceState({
             <>
               {!(otaState.systemUpdatePending || otaState.appUpdatePending) && (
                 <div className="my-2 flex flex-col items-center space-y-2 text-center">
-                  <LoadingSpinner className="h-6 w-6 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+                  <LoadingSpinner className="h-6 w-6 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
                 </div>
               )}
 
@@ -1014,14 +1014,14 @@ function UpdatingDeviceState({
                       {$at("Linux System Update")}
                     </p>
                     {calculateOverallProgress("system") < 100 ? (
-                      <LoadingSpinner className="h-4 w-4 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+                      <LoadingSpinner className="h-4 w-4 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
                     ) : (
-                      <CheckCircleIcon className="h-4 w-4 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+                      <CheckCircleIcon className="h-4 w-4 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
                     )}
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-300 dark:bg-slate-600">
                     <div
-                      className="h-2.5 rounded-full bg-[rgba(22,152,217,1)] transition-all duration-500 ease-linear dark:bg-[rgba(45,106,229,1)]"
+                      className="h-2.5 rounded-full bg-[rgba(29,95,214,1)] transition-all duration-500 ease-linear dark:bg-[rgba(47,111,224,1)]"
                       style={{
                         width: formatProgress(calculateOverallProgress("system")),
                       }}
@@ -1046,14 +1046,14 @@ function UpdatingDeviceState({
                         {$at("App Update")}
                       </p>
                       {calculateOverallProgress("app") < 100 ? (
-                        <LoadingSpinner className="h-4 w-4 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+                        <LoadingSpinner className="h-4 w-4 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
                       ) : (
-                        <CheckCircleIcon className="h-4 w-4 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+                        <CheckCircleIcon className="h-4 w-4 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
                       )}
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-300 dark:bg-slate-600">
                       <div
-                        className="h-2.5 rounded-full bg-[rgba(22,152,217,1)] transition-all duration-500 ease-linear dark:bg-[rgba(45,106,229,1)]"
+                        className="h-2.5 rounded-full bg-[rgba(29,95,214,1)] transition-all duration-500 ease-linear dark:bg-[rgba(47,111,224,1)]"
                         style={{
                           width: formatProgress(calculateOverallProgress("app")),
                         }}
@@ -1354,7 +1354,7 @@ function SignatureStatusCard({
       <div className="rounded-md border border-slate-300 bg-slate-50 p-3 dark:border-slate-600 dark:bg-slate-900/30">
         <div>
           <div className="flex items-center gap-x-2">
-            <LoadingSpinner className="h-4 w-4 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+            <LoadingSpinner className="h-4 w-4 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
             <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
               {$at("Verifying signature...")}
             </p>

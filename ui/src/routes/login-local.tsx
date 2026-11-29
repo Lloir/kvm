@@ -7,7 +7,6 @@ import Container from "@components/Container";
 import Fieldset from "@components/Fieldset";
 import { InputFieldWithLabel } from "@components/InputField";
 import { Button } from "@components/Button";
-import LogoLuckfox from "@/assets/logo-luckfox.png";
 import { DEVICE_API } from "@/ui.config";
 import { DeviceStatus } from "@routes/login_page/index";
 
@@ -59,14 +58,6 @@ export default function LoginLocalRoute() {
         <Container>
           <div className="flex h-full w-full items-center justify-center">
             <div className="-mt-32 max-w-2xl space-y-8">
-              <div className="flex items-center justify-center">
-                <img
-                  src={LogoLuckfox}
-                  alt=""
-                  className="-ml-4 hidden h-[32px] dark:block"
-                />
-                <img src={LogoLuckfox} alt="" className="-ml-4 h-[32px] dark:hidden" />
-              </div>
 
               <div className="space-y-2 text-center">
                 <h1 className="text-4xl font-semibold text-black dark:text-white">
@@ -115,15 +106,6 @@ export default function LoginLocalRoute() {
                     text="Log In"
                     textAlign="center"
                   />
-
-                  <div className="mt-4 flex justify-start text-xs text-slate-500 dark:text-[#ffffff]">
-                    <ExtLink
-                      href="https://wiki.luckfox.com/intro"
-                      className="hover:underline"
-                    >
-                      Forgot password?
-                    </ExtLink>
-                  </div>
                 </Form>
               </Fieldset>
             </div>
