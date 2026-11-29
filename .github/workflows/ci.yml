@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: [luckfox]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.15.0
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Lockfile uses only the official npm registry
+        run: |
+          if grep -q "registry.npmmirror.com" ui/package-lock.json; then
+            echo "package-lock.json pins packages to a third-party mirror" >&2
+            exit 1
+          fi
+
+      - name: UI install, type-check and build
+        working-directory: ui
+        run: |
+          npm ci --no-audit --no-fund
+          npx tsc --noEmit
+          npx vite build --mode=device --emptyOutDir   # writes ../static, embedded by the Go build
+
+      - name: Go vet (linux/arm)
+        run: GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go vet ./...
+
+      - name: Go build (linux/arm)
+        run: GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o kvm_app ./cmd
+
+      - name: Go tests (host)
+        run: CGO_ENABLED=0 go test ./tools/... ./internal/...
+
+      - name: No removed vendor endpoints or tunnel clients in the binary
+        run: |
+          bad=0
+          for k in picokvm.top login.xedge gitee.com easytier zerotier cloudflared frpc netbird stun.l.google time.windows.com time.apple.com; do
+            n=$(strings -n 4 kvm_app | grep -ci -- "$k" || true)
+            if [ "$n" != "0" ]; then echo "found '$k' x$n in kvm_app" >&2; bad=1; fi
+          done
+          exit $bad
