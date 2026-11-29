@@ -24,6 +24,28 @@ import api from "./api";
 import { DEVICE_API } from "./ui.config";
 import Notifications from "./notifications";
 
+// Remember the last few console errors (React Router logs the component stack of a render crash
+// there) so the error screen can show them without opening DevTools.
+const recentConsoleErrors: string[] = [];
+const originalConsoleError = console.error.bind(console);
+console.error = (...args: unknown[]) => {
+  try {
+    const text = args
+      .map(a => {
+        if (typeof a === "string") return a;
+        const o = a as { componentStack?: string; stack?: string } | null;
+        return o?.componentStack ?? o?.stack ?? String(a);
+      })
+      .join(" ")
+      .slice(0, 4000);
+    recentConsoleErrors.push(text);
+    if (recentConsoleErrors.length > 6) recentConsoleErrors.shift();
+  } catch {
+    void 0;
+  }
+  originalConsoleError(...args);
+};
+
 export const isOnDevice = true;
 export const isInCloud = !isOnDevice;
 
@@ -109,6 +131,15 @@ function ErrorBoundary() {
     if (error.status === 404) return <NotFoundPage />;
   }
 
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-expect-error
+  const errorStack: string = [errorMessage, error?.stack, ...recentConsoleErrors]
+    .filter(Boolean)
+    .join("\n\n----\n\n");
+  const copyDetails = () => {
+    void navigator.clipboard?.writeText(errorStack).catch(() => undefined);
+  };
+
   return (
     <div className="h-full w-full">
       <div className="flex h-full items-center justify-center">
@@ -126,6 +157,23 @@ function ErrorBoundary() {
                       <span className="text-sm">{errorMessage}</span>
                     </div>
                   </div>
+                  {errorStack && (
+                    <details className="p-2 text-left text-xs text-black dark:text-white">
+                      <summary className="cursor-pointer select-none">
+                        Technical details (include these in a bug report)
+                      </summary>
+                      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono">
+                        {errorStack}
+                      </pre>
+                      <button
+                        type="button"
+                        onClick={copyDetails}
+                        className="mt-2 rounded border border-slate-400 px-2 py-1"
+                      >
+                        Copy details
+                      </button>
+                    </details>
+                  )}
                 </Card>
               )
             }
