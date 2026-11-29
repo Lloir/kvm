@@ -32,6 +32,28 @@ equivalents). With no key built in, every update is refused.
     cd ui && npm install && npx vite build --mode=device --emptyOutDir   # -> ../static
     cd .. && CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w" ./cmd
 
+## Signing setup (one time)
+The hardened app refuses any update that is not signed with your key, and an app built without a
+key cannot accept any signed update either, so the key must be in the app BEFORE you need it.
+
+1. Generate a key pair on your own machine (needs Go). The private key never leaves it, except
+   as the CI secret below. Do not commit it.
+
+       go run ./tools/sign keygen release.key     # prints the PUBLIC key (hex)
+
+2. In the GitHub repo: Settings > Secrets and variables > Actions
+   - Variables > `OTA_PUBLIC_KEY` = the hex printed above
+   - Secrets   > `OTA_SIGNING_KEY` = the contents of `release.key` (one line of hex)
+3. Run the `ci` workflow (push to `luckfox`, or "Run workflow"). The `picokvm-hardened` artifact is
+   then built SIGNED: `kvm_app.sig` and `update_system.zip.sig` are included, and CI verifies both
+   against the public key, so a mismatched pair fails in CI rather than on the device.
+4. A device that is already running a build WITHOUT the key must be reflashed once with this
+   build (the baked app is reinstalled on first boot because its hash differs). After that, upload
+   the signed artifact in Settings > Version (local) for every later update.
+
+Back up `release.key` somewhere safe: if it is lost, signed updates stop working and you must
+reflash with a new key.
+
 ## Hardened system image
     tools/image/harden_image.sh system.img
 Removes telnet/sshd/inetd/crond/collectd/avahi and the extra VPN binaries, locks the root
