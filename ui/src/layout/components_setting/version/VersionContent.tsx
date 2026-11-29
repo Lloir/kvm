@@ -113,7 +113,6 @@ export default function SettingsVersion() {
   const [signatureStatus, setSignatureStatus] = useState<SignatureStatus | null>(null);
   const updatePanelRef = useRef<HTMLDivElement | null>(null);
   const [customUpdateBaseURL, setCustomUpdateBaseURL] = useState("");
-  const [updateDownloadProxy, setUpdateDownloadProxy] = useState("");
 
   const currentVersions = useDeviceStore(state => {
     const { appVersion, systemVersion } = state;
@@ -128,12 +127,6 @@ export default function SettingsVersion() {
     });
   }, [send]);
 
-  useEffect(() => {
-    send("getUpdateDownloadProxy", {}, resp => {
-      if ("error" in resp) return;
-      setUpdateDownloadProxy(resp.result as string);
-    });
-  }, [send]);
 
   useEffect(() => {
     if (updateSource !== "local") {
@@ -205,17 +198,6 @@ export default function SettingsVersion() {
     });
   }, [customUpdateBaseURL, send]);
 
-  const applyUpdateDownloadProxy = useCallback(() => {
-    send("setUpdateDownloadProxy", { proxy: updateDownloadProxy }, resp => {
-      if ("error" in resp) {
-        notifications.error(
-          `Failed to save update download proxy: ${resp.error.data || "Unknown error"}`,
-        );
-        return;
-      }
-      notifications.success("Update download proxy applied");
-    });
-  }, [send, updateDownloadProxy]);
 
   const closeUpdateDialog = useCallback(async () => {
     if (updateSource === "local" && otaState.error) {
@@ -395,9 +377,6 @@ export default function SettingsVersion() {
                 onClose={closeUpdateDialog}
                 onConfirmUpdate={onConfirmUpdate}
                 updateSource={updateSource}
-                updateDownloadProxy={updateDownloadProxy}
-                onUpdateDownloadProxyChange={setUpdateDownloadProxy}
-                onSaveUpdateDownloadProxy={applyUpdateDownloadProxy}
               />
             </div>
           )}
@@ -699,7 +678,6 @@ function LocalPackageUploadStatus({
 
 const updateSourceOptions = [
   //{ value: "cdn", label: "CDN" },
-  { value: "github", label: "github" },
   //{ value: "gitee", label: "gitee" },
   { value: "custom", label: "custom" },
   { value: "local", label: "local" },
@@ -742,7 +720,7 @@ function UpdateSourceSettings({
             label="Custom Base URL"
             value={customUpdateBaseURL}
             onChange={e => onCustomUpdateBaseURLChange(e.target.value)}
-            placeholder="temp_url:picokvm.top/luckfox_picokvm_firmware/lastest/"
+            placeholder="https://updates.example.com/firmware/latest/"
           />
           <AntdButton type="primary" onClick={onSaveCustomUpdateBaseURL}>
             {$at("Apply")}
@@ -757,16 +735,10 @@ function UpdateContent({
   onClose,
   onConfirmUpdate,
   updateSource,
-  updateDownloadProxy,
-  onUpdateDownloadProxyChange,
-  onSaveUpdateDownloadProxy,
 }: {
   onClose: () => void;
   onConfirmUpdate: () => void;
   updateSource: string;
-  updateDownloadProxy: string;
-  onUpdateDownloadProxyChange: (proxy: string) => void;
-  onSaveUpdateDownloadProxy: () => void;
 }) {
   const [versionInfo, setVersionInfo] = useState<null | SystemVersionInfo>(null);
   const { modalView, setModalView, otaState } = useUpdateStore();
@@ -808,10 +780,6 @@ function UpdateContent({
           onConfirmUpdate={onConfirmUpdate}
           onClose={onClose}
           versionInfo={versionInfo!}
-          updateSource={updateSource}
-          updateDownloadProxy={updateDownloadProxy}
-          onUpdateDownloadProxyChange={onUpdateDownloadProxyChange}
-          onSaveUpdateDownloadProxy={onSaveUpdateDownloadProxy}
         />
       )}
 
@@ -1211,18 +1179,10 @@ function UpdateAvailableState({
   versionInfo,
   onConfirmUpdate,
   onClose,
-  updateSource,
-  updateDownloadProxy,
-  onUpdateDownloadProxyChange,
-  onSaveUpdateDownloadProxy,
 }: {
   versionInfo: SystemVersionInfo;
   onConfirmUpdate: () => void;
   onClose: () => void;
-  updateSource: string;
-  updateDownloadProxy: string;
-  onUpdateDownloadProxyChange: (proxy: string) => void;
-  onSaveUpdateDownloadProxy: () => void;
 }) {
   const { $at } = useReactAt();
   const [send] = useJsonRpc();
@@ -1282,21 +1242,6 @@ function UpdateAvailableState({
               </>
             ) : null}
           </p>
-
-          {updateSource === "github" && (
-            <div className="mb-4 flex items-end gap-x-2">
-              <InputFieldWithLabel
-                size="SM"
-                label={$at("Download Proxy Prefix")}
-                value={updateDownloadProxy}
-                onChange={e => onUpdateDownloadProxyChange(e.target.value)}
-                placeholder="https://gh-proxy.com/"
-              />
-              <AntdButton type="primary" onClick={onSaveUpdateDownloadProxy}>
-                {$at("Apply")}
-              </AntdButton>
-            </div>
-          )}
 
           <div className="space-y-4">
             <div className="flex items-center justify-start gap-x-2">

@@ -1,0 +1,7 @@
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+X11Forwarding no
+AuthorizedKeysFile	/userdata/openssh/.ssh/authorized_keys
+Subsystem	sftp	/usr/libexec/sftp-server

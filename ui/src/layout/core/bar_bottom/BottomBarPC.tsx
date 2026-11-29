@@ -54,8 +54,6 @@ export default function BottomBarPC() {
   const forceHttp = useSettingsStore(state => state.forceHttp);
   const sidebarView = useUiStore(state => state.sidebarView);
   const tailScaleConnectionState = useVpnStore(state => state.tailScaleConnectionState);
-  const zeroTierConnectionState = useVpnStore(state => state.zeroTierConnectionState);
-  const tunnelEntries = useVpnStore(state => state.tunnelEntries);
   const usbState = useHidStore(state => state.usbState);
   // Emulation off means the gadget is deliberately stopped: the bar shows it in
   // the warning colour rather than as a healthy green link.
@@ -161,7 +159,7 @@ export default function BottomBarPC() {
               buttonIconNode={(
                 <NetworkSVG
                   fontSize={16}
-                  style={{ color: remoteIconColor(tailScaleConnectionState, zeroTierConnectionState, tunnelEntries) }}
+                  style={{ color: remoteIconColor(tailScaleConnectionState) }}
                 />
               )}
               buttonText={$at("Remote")}
@@ -169,7 +167,6 @@ export default function BottomBarPC() {
               panelContent={(
                 <RemoteStatusPanel
                   tailScaleState={tailScaleConnectionState}
-                  zeroTierState={zeroTierConnectionState}
                 />
               )}
             />

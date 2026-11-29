@@ -48,7 +48,7 @@ export default function StatChart({
           <XAxis
             dataKey="date"
             tick={{
-              fontFamily: "Circular",
+              fontFamily: "Atkinson Hyperlegible",
               fontSize: "12px",
               fill: "rgba(107, 114, 128, 1)",
             }}
@@ -72,7 +72,7 @@ export default function StatChart({
             axisLine={false}
             orientation="left"
             tick={{
-              fontFamily: "Circular",
+              fontFamily: "Atkinson Hyperlegible",
               fontSize: "12px",
               fill: "rgba(107, 114, 128, 1)",
             }}
@@ -105,7 +105,7 @@ export default function StatChart({
           bottom: "8px",
           fontSize: "12px",
           color: "rgba(107, 114, 128, 1)",
-          fontFamily: "Circular",
+          fontFamily: "Atkinson Hyperlegible",
           padding: "2px 6px",
           borderRadius: "4px",
         }}>

@@ -1,6 +1,5 @@
 import StatusCard from "@components/Header/StatusCards";
 import TailscaleIcon from "@/assets/tailscale.png";
-import ZeroTierIcon from "@/assets/zerotier.png";
 
 const VpnConnectionStatusMap = {
   connected: "Connected",

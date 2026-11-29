@@ -79,14 +79,8 @@ interface TailScaleResponse {
   state: string;
   loginUrl: string;
   ip: string;
-  xEdge: boolean;
 }
 
-interface ZeroTierResponse {
-  state: string;
-  networkID: string;
-  ip: string;
-}
 
 const deviceLoader = async () => {
   const res = await api
@@ -504,7 +498,7 @@ export default function PCHome() {
           fetchedIceServers = data.iceServers ?? [];
         } catch (e) {
           console.error("failed to fetch ICE servers, fallback", e);
-          fetchedIceServers = [{ urls: ["stun:stun.l.google.com:19302"] }];
+          fetchedIceServers = [];
         }
       }
 
@@ -727,14 +721,8 @@ export default function PCHome() {
   // Vpn State Update
   const tailScaleConnectionState = useVpnStore(state => state.tailScaleConnectionState);
   const setTailScaleConnectionState = useVpnStore(state => state.setTailScaleConnectionState);
-  const setTailScaleXEdge = useVpnStore(state => state.setTailScaleXEdge);
   const setTailScaleLoginUrl = useVpnStore(state => state.setTailScaleLoginUrl);
   const setTailScaleIP = useVpnStore(state => state.setTailScaleIP);
-  const zeroTierConnectionState = useVpnStore(state => state.zeroTierConnectionState);
-
-  const setZeroTierConnectionState = useVpnStore(state => state.setZeroTierConnectionState);
-  const setZeroTierNetworkID = useVpnStore(state => state.setZeroTierNetworkID);
-  const setZeroTierIP = useVpnStore(state => state.setZeroTierIP);
 
   const setNetworkState = useNetworkStateStore(state => state.setNetworkState);
 
@@ -827,36 +815,15 @@ export default function PCHome() {
       const validState = ["closed", "connecting", "connected", "disconnected", "logined"].includes(result.state)
         ? result.state as "closed" | "connecting" | "connected" | "disconnected" | "logined"
         : "closed";
-
-      setTailScaleXEdge(result.xEdge);
       setTailScaleConnectionState(validState);
       setTailScaleLoginUrl(result.loginUrl);
       setTailScaleIP(result.ip);
     });
-
-    // ZeroTier
-    if (zeroTierConnectionState !== "connecting" && zeroTierConnectionState !== "closed") {
-      send("getZeroTierSettings", {}, resp => {
-        if ("error" in resp) return;
-        const result = resp.result as ZeroTierResponse;
-        const validState = ["closed", "connecting", "connected", "disconnected", "logined"].includes(result.state)
-          ? result.state as "closed" | "connecting" | "connected" | "disconnected" | "logined"
-          : "closed";
-        setZeroTierConnectionState(validState);
-        setZeroTierNetworkID(result.networkID);
-        setZeroTierIP(result.ip);
-      });
-    }
   }, [
     send,
     setTailScaleConnectionState,
     setTailScaleIP,
     setTailScaleLoginUrl,
-    setTailScaleXEdge,
-    setZeroTierConnectionState,
-    setZeroTierIP,
-    setZeroTierNetworkID,
-    zeroTierConnectionState,
   ]);
 
   useEffect(() => {

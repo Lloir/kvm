@@ -1,0 +1,26 @@
+#!/bin/sh
+# Base inbound firewall. Owns only the PK_BASE chain (inserted first in INPUT) and the
+# INPUT default policy, so chains managed by the app (KVM_UI_*) are never flushed.
+# Tailnet traffic is trusted; the LAN web UI is open only while
+# /userdata/picokvm/lan_ui exists (first-boot provisioning window).
+apply() {
+	iptables -N PK_BASE 2>/dev/null
+	iptables -F PK_BASE
+	iptables -A PK_BASE -i lo -j ACCEPT
+	iptables -A PK_BASE -m state --state ESTABLISHED,RELATED -j ACCEPT
+	iptables -A PK_BASE -i tailscale0 -j ACCEPT
+	iptables -A PK_BASE -p udp --dport 68 -j ACCEPT
+	iptables -A PK_BASE -p udp --dport 41641 -j ACCEPT
+	iptables -A PK_BASE -p icmp --icmp-type echo-request -m limit --limit 5/s -j ACCEPT
+	if [ -f /userdata/picokvm/lan_ui ]; then
+		iptables -A PK_BASE -i eth0 -p tcp -m multiport --dports 80,443 -j ACCEPT
+	fi
+	iptables -C INPUT -j PK_BASE 2>/dev/null || iptables -I INPUT 1 -j PK_BASE
+	iptables -P INPUT DROP
+	iptables -P FORWARD DROP
+}
+case "$1" in
+	start|restart|reload) printf 'Applying base firewall: '; apply && echo OK || echo FAIL ;;
+	stop) iptables -P INPUT ACCEPT; iptables -D INPUT -j PK_BASE 2>/dev/null; iptables -F PK_BASE ;;
+	*) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

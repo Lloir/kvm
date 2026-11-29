@@ -92,7 +92,7 @@ type Config struct {
 	STUN                 string            `json:"stun"`
 	TurnServers          []TurnServer      `json:"turn_servers"`
 	JigglerEnabled       bool              `json:"jiggler_enabled"`
-	UpdateDownloadProxy  string            `json:"update_download_proxy"`
+	EnableWebTerminal    bool              `json:"enable_web_terminal"` // default false: root shell over web is opt-in
 	HashedPassword       string            `json:"hashed_password"`
 	LocalAuthToken       string            `json:"local_auth_token"`
 	LocalAuthMode        string            `json:"localAuthMode"` // TODO: fix it with migration
@@ -121,13 +121,6 @@ type Config struct {
 	AppliedNetworkConfig       *network.NetworkConfig `json:"applied_network_config,omitempty"`
 	DefaultLogLevel            string                 `json:"default_log_level"`
 	TailScaleAutoStart         bool                   `json:"tailscale_autostart"`
-	TailScaleXEdge             bool                   `json:"tailscale_xedge"`
-	ZeroTierNetworkID          string                 `json:"zerotier_network_id"`
-	ZeroTierAutoStart          bool                   `json:"zerotier_autostart"`
-	FrpcAutoStart              bool                   `json:"frpc_autostart"`
-	FrpcToml                   string                 `json:"frpc_toml"`
-	CloudflaredAutoStart       bool                   `json:"cloudflared_autostart"`
-	CloudflaredToken           string                 `json:"cloudflared_token"`
 	IO0Status                  bool                   `json:"io0_status"`
 	IO1Status                  bool                   `json:"io1_status"`
 	AudioMode                  string                 `json:"audio_mode"`
@@ -135,14 +128,6 @@ type Config struct {
 	LEDGreenMode               string                 `json:"led_green_mode"`
 	LEDYellowMode              string                 `json:"led_yellow_mode"`
 	AutoMountImage             *AutoMountImageConfig  `json:"auto_mount_image"`
-	EasytierAutoStart          bool                   `json:"easytier_autostart"`
-	EasytierConfig             EasytierConfig         `json:"easytier_config"`
-	VntAutoStart               bool                   `json:"vnt_autostart"`
-	VntConfig                  VntConfig              `json:"vnt_config"`
-	WireguardAutoStart         bool                   `json:"wireguard_autostart"`
-	WireguardConfig            WireguardConfig        `json:"wireguard_config"`
-	NetbirdAutoStart           bool                   `json:"netbird_autostart"`
-	NetbirdManagementURL       string                 `json:"netbird_management_url"`
 	NpuAppEnabled              bool                   `json:"npu_app_enabled"`
 	Firewall                   *FirewallConfig        `json:"firewall"`
 	APIKey                     string                 `json:"api_key"`                // MCP-only API key, used by mcp.go
@@ -160,8 +145,8 @@ type Config struct {
 
 // MobileVirtualMouseConfig is the persisted virtual mouse overlay layout.
 type MobileVirtualMouseConfig struct {
-	Enabled bool    `json:"enabled"` // master switch: show the widgets at all
-	Speed   float64 `json:"speed"`   // joystick speed multiplier
+	Enabled bool                                `json:"enabled"` // master switch: show the widgets at all
+	Speed   float64                             `json:"speed"`   // joystick speed multiplier
 	Widgets map[string]MobileVirtualMouseWidget `json:"widgets"`
 }
 
@@ -213,22 +198,6 @@ type FirewallPortRule struct {
 	Comment         string   `json:"comment"`
 }
 
-type VntConfig struct {
-	Token      string `json:"token"`
-	DeviceId   string `json:"device_id"`
-	Name       string `json:"name"`
-	ServerAddr string `json:"server_addr"`
-	ConfigMode string `json:"config_mode"` // "params" or "file"
-	ConfigFile string `json:"config_file"`
-	Model      string `json:"model"`
-	Password   string `json:"password"`
-}
-
-type WireguardConfig struct {
-	NetworkName string `json:"network_name"`
-	ConfigFile  string `json:"config_file"`
-}
-
 const (
 	configPath   = "/userdata/kvm_config.json"
 	sdConfigPath = "/mnt/sdcard/kvm_config.json"
@@ -239,7 +208,7 @@ const (
 var builtOtaPublicKey = ""
 
 var defaultConfig = &Config{
-	STUN:                     "stun:stun.l.google.com:19302",
+	STUN:                     "",
 	TurnServers:              []TurnServer{},
 	ActiveExtension:          "",
 	KeyboardMacros:           []KeyboardMacro{},
@@ -271,18 +240,13 @@ var defaultConfig = &Config{
 	NetworkConfig:        &network.NetworkConfig{},
 	AppliedNetworkConfig: nil,
 	DefaultLogLevel:      "INFO",
-	ZeroTierAutoStart:    false,
 	TailScaleAutoStart:   false,
-	TailScaleXEdge:       false,
-	FrpcAutoStart:        false,
-	CloudflaredAutoStart: false,
 	IO0Status:            false,
 	IO1Status:            false,
 	AudioMode:            "disabled",
 	LEDGreenMode:         "network-rx",
 	LEDYellowMode:        "kernel-activity",
 	AutoMountImage:       &AutoMountImageConfig{Filename: systemInfoImageFilename, Source: "kvm"},
-	WireguardAutoStart:   false,
 	NpuAppEnabled:        false,
 	Firewall: &FirewallConfig{
 		Base: FirewallBaseRule{

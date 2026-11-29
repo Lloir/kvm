@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"os/exec"
 	"reflect"
@@ -672,32 +671,6 @@ func rpcSetMobileVirtualMouse(layout string) error {
 	config.MobileVirtualMouse = &sanitized
 	if err := SaveConfig(); err != nil {
 		return fmt.Errorf("failed to save virtual mouse layout: %w", err)
-	}
-	return nil
-}
-
-func rpcGetUpdateDownloadProxy() (string, error) {
-	return config.UpdateDownloadProxy, nil
-}
-
-func rpcSetUpdateDownloadProxy(proxy string) error {
-	proxy = strings.TrimSpace(proxy)
-	if proxy != "" {
-		parsed, err := url.Parse(proxy)
-		if err != nil || strings.TrimSpace(parsed.Scheme) == "" || strings.TrimSpace(parsed.Host) == "" {
-			return fmt.Errorf("invalid update download proxy")
-		}
-		if parsed.Scheme != "http" && parsed.Scheme != "https" {
-			return fmt.Errorf("update download proxy must use http or https")
-		}
-		if !strings.HasSuffix(proxy, "/") {
-			proxy += "/"
-		}
-	}
-
-	config.UpdateDownloadProxy = proxy
-	if err := SaveConfig(); err != nil {
-		return fmt.Errorf("failed to save config: %w", err)
 	}
 	return nil
 }
@@ -2368,8 +2341,6 @@ var rpcHandlers = map[string]RPCHandler{
 	"updateSignatures":         {Func: rpcUpdateSignatures},
 	"getCustomUpdateBaseURL":   {Func: rpcGetCustomUpdateBaseURL},
 	"setCustomUpdateBaseURL":   {Func: rpcSetCustomUpdateBaseURL, Params: []string{"baseURL"}},
-	"getUpdateDownloadProxy":   {Func: rpcGetUpdateDownloadProxy},
-	"setUpdateDownloadProxy":   {Func: rpcSetUpdateDownloadProxy, Params: []string{"proxy"}},
 	"getMobileVirtualMouse":    {Func: rpcGetMobileVirtualMouse},
 	"setMobileVirtualMouse":    {Func: rpcSetMobileVirtualMouse, Params: []string{"layout"}},
 	"getDevModeState":          {Func: rpcGetDevModeState},
@@ -2457,71 +2428,23 @@ var rpcHandlers = map[string]RPCHandler{
 	"getIOInputStatus":         {Func: rpcGetIOInputStatus},
 	"resetIOInput":             {Func: rpcResetIOInput},
 	"getSDMountStatus":         {Func: rpcGetSDMountStatus},
-	"loginTailScale":           {Func: rpcLoginTailScale, Params: []string{"xEdge"}},
+	"loginTailScale":           {Func: rpcLoginTailScale, Params: []string{"authKey"}},
 	"logoutTailScale":          {Func: rpcLogoutTailScale},
 	"cancelTailScale":          {Func: rpcCancelTailScale},
 	"getTailScaleSettings":     {Func: rpcGetTailScaleSettings},
-	"loginZeroTier":            {Func: rpcLoginZeroTier, Params: []string{"networkID"}},
-	"logoutZeroTier":           {Func: rpcLogoutZeroTier, Params: []string{"networkID"}},
-	"getZeroTierSettings":      {Func: rpcGetZeroTierSettings},
+	"getVpnAutoStartStatus":    {Func: rpcGetVpnAutoStartStatus},
 	"setUpdateSource":          {Func: rpcSetUpdateSource, Params: []string{"source"}},
 	"getAudioMode":             {Func: rpcGetAudioMode},
 	"setAudioMode":             {Func: rpcSetAudioMode, Params: []string{"mode"}},
-	"startFrpc":                {Func: rpcStartFrpc, Params: []string{"frpcToml"}},
-	"stopFrpc":                 {Func: rpcStopFrpc},
-	"getFrpcStatus":            {Func: rpcGetFrpcStatus},
-	"getFrpcToml":              {Func: rpcGetFrpcToml},
-	"getFrpcLog":               {Func: rpcGetFrpcLog},
-	"startEasyTier":            {Func: rpcStartEasyTier, Params: []string{"name", "secret", "node"}},
-	"stopEasyTier":             {Func: rpcStopEasyTier},
-	"getEasyTierStatus":        {Func: rpcGetEasyTierStatus},
-	"getEasyTierConfig":        {Func: rpcGetEasyTierConfig},
-	"getEasyTierLog":           {Func: rpcGetEasyTierLog},
-	"startVnt":                 {Func: rpcStartVnt, Params: []string{"config_mode", "token", "device_id", "name", "server_addr", "config_file", "model", "password"}},
-	"stopVnt":                  {Func: rpcStopVnt},
-	"getVntStatus":             {Func: rpcGetVntStatus},
-	"getVntConfig":             {Func: rpcGetVntConfig},
-	"getVntConfigFile":         {Func: rpcGetVntConfigFile},
-	"getVntLog":                {Func: rpcGetVntLog},
-	"getVntInfo":               {Func: rpcGetVntInfo},
-	"getEasyTierNodeInfo":      {Func: rpcGetEasyTierNodeInfo},
-	"startCloudflared":         {Func: rpcStartCloudflared, Params: []string{"token"}},
-	"stopCloudflared":          {Func: rpcStopCloudflared},
-	"getCloudflaredStatus":     {Func: rpcGetCloudflaredStatus},
-	"getCloudflaredLog":        {Func: rpcGetCloudflaredLog},
-	"getVpnToolSystemInfo":     {Func: rpcGetVpnToolSystemInfo},
-	"getVpnToolStatus":         {Func: rpcGetVpnToolStatus, Params: []string{"tool"}},
-	"listVpnToolReleases":      {Func: rpcListVpnToolReleases, Params: []string{"tool"}},
-	"installVpnTool":           {Func: rpcInstallVpnTool, Params: []string{"tool", "version", "assetName", "downloadURL"}},
-	"startVpnToolInstall":      {Func: rpcStartVpnToolInstall, Params: []string{"tool", "version", "assetName", "downloadURL"}},
-	"getVpnToolInstallTask":    {Func: rpcGetVpnToolInstallTask, Params: []string{"tool"}},
-	"useVpnToolVersion":        {Func: rpcUseVpnToolVersion, Params: []string{"tool", "version"}},
-	"uninstallVpnToolVersion":  {Func: rpcUninstallVpnToolVersion, Params: []string{"tool", "version"}},
 	"getStreamEncodecType":     {Func: rpcGetStreamEncodecType},
 	"setStreamEncodecType":     {Func: rpcSetStreamEncodecType, Params: []string{"encodecType"}},
 	"setVideoRc":               {Func: rpcSetVideoRc, Params: []string{"params"}},
 	"getVideoRc":               {Func: rpcGetVideoRc},
 	"setNpuAppStatus":          {Func: rpcSetNpuAppStatus, Params: []string{"enable"}},
 	"getNpuAppStatus":          {Func: rpcGetNpuAppStatus},
-	"startWireguard":           {Func: rpcStartWireguard, Params: []string{"configFile"}},
-	"stopWireguard":            {Func: rpcStopWireguard},
-	"getWireguardStatus":       {Func: rpcGetWireguardStatus},
-	"getWireguardConfig":       {Func: rpcGetWireguardConfig},
-	"getWireguardLog":          {Func: rpcGetWireguardLog},
-	"getWireguardInfo":         {Func: rpcGetWireguardInfo},
 	"getFirewallConfig":        {Func: rpcGetFirewallConfig},
 	"setFirewallConfig":        {Func: rpcSetFirewallConfig, Params: []string{"config"}},
 	"getBootStorageType":       {Func: rpcGetBootStorageType},
 	"getLocalPackageInfo":      {Func: rpcGetLocalPackageInfo},
 	"clearLocalPackage":        {Func: rpcClearLocalPackage},
-	"getNetbirdStatus":         {Func: rpcGetNetbirdStatus},
-	"startNetbird":             {Func: rpcStartNetbird},
-	"stopNetbird":              {Func: rpcStopNetbird},
-	"netbirdUp":                {Func: rpcNetbirdUp, Params: []string{"managementUrl"}},
-	"netbirdDown":              {Func: rpcNetbirdDown},
-	"getNetbirdLog":            {Func: rpcGetNetbirdLog},
-	"getNetbirdVersion":        {Func: rpcGetNetbirdVersion},
-	"getNetbirdUpLog":          {Func: rpcGetNetbirdUpLog},
-	"getNetbirdStatusText":     {Func: rpcGetNetbirdStatusText},
-	"getVpnAutoStartStatus":    {Func: rpcGetVpnAutoStartStatus},
 }
