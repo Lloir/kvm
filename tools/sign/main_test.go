@@ -33,3 +33,25 @@ func TestSignatureMatchesOtaFormat(t *testing.T) {
 		t.Fatal("tampered digest verified")
 	}
 }
+
+func TestVerifyFile(t *testing.T) {
+	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
+	p := filepath.Join(t.TempDir(), "fw")
+	if err := os.WriteFile(p, []byte("firmware"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sig, _ := signFile(priv, p)
+	if ok, err := verifyFile(pub, p, sig); err != nil || !ok {
+		t.Fatalf("valid signature rejected: ok=%v err=%v", ok, err)
+	}
+	other, _, _ := ed25519.GenerateKey(rand.Reader)
+	if ok, _ := verifyFile(other, p, sig); ok {
+		t.Fatal("signature verified under a different public key")
+	}
+	if err := os.WriteFile(p, []byte("tampered"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := verifyFile(pub, p, sig); ok {
+		t.Fatal("signature verified after the file changed")
+	}
+}

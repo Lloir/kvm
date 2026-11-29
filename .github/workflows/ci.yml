@@ -44,17 +44,10 @@ jobs:
       - name: Release build (make build_release)
         env:
           OTA_PUBLIC_KEY: ${{ vars.OTA_PUBLIC_KEY }}
-          OTA_SIGNING_KEY_B64: ${{ secrets.OTA_SIGNING_KEY }}
         run: |
-          # Optional: set the OTA_PUBLIC_KEY repo variable and OTA_SIGNING_KEY secret to get a
-          # signed build (bin/kvm_app.sig). Without them the build is unsigned.
-          extra=""
-          if [ -n "$OTA_SIGNING_KEY_B64" ]; then
-            printf '%s' "$OTA_SIGNING_KEY_B64" > "$RUNNER_TEMP/ota.key"
-            extra="OTA_SIGNING_KEY=$RUNNER_TEMP/ota.key"
-          fi
-          CGO_ENABLED=0 make -o frontend build_release OTA_PUBLIC_KEY="$OTA_PUBLIC_KEY" $extra
-          rm -f "$RUNNER_TEMP/ota.key"
+          # The public key (repo variable OTA_PUBLIC_KEY, hex) is embedded in the app so it can verify
+          # signed updates. Signing itself happens in the Package step with tools/sign.
+          CGO_ENABLED=0 make -o frontend build_release OTA_PUBLIC_KEY="$OTA_PUBLIC_KEY"
           ls -la bin/
 
       - name: Go tests (host)
@@ -108,17 +101,35 @@ jobs:
           e2fsck -fn "$img"
 
       - name: Package (one artifact, files at the root)
+        env:
+          OTA_PUBLIC_KEY: ${{ vars.OTA_PUBLIC_KEY }}
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
         run: |
           mkdir out
           (cd stock && tar --format=gnu -cf ../update_system.tar uboot.img boot.img system.img)
           app_version=$(sed -n 's/^VERSION ?= *//p' Makefile | head -1)
           printf 'AppVersion: %s\nSystemVersion: 0.1.10\n' "$app_version" > out/version.txt
           cp bin/kvm_app out/kvm_app
-          [ -f bin/kvm_app.sig ] && cp bin/kvm_app.sig out/kvm_app.sig || true
           zip -q out/update_system.zip update_system.tar
+
+          # Optional signing (secret OTA_SIGNING_KEY + variable OTA_PUBLIC_KEY). Both files the device
+          # checks are signed, then verified against the public key that is embedded in kvm_app, so a
+          # mismatched key pair fails here instead of on the device.
+          signed=UNSIGNED
+          if [ -n "$OTA_SIGNING_KEY" ]; then
+            [ -n "$OTA_PUBLIC_KEY" ] || { echo "OTA_SIGNING_KEY secret is set but the OTA_PUBLIC_KEY variable is empty" >&2; exit 1; }
+            printf '%s' "$OTA_SIGNING_KEY" > "$RUNNER_TEMP/ota.key"
+            export CGO_ENABLED=0
+            go run ./tools/sign sign "$RUNNER_TEMP/ota.key" out/kvm_app
+            go run ./tools/sign sign "$RUNNER_TEMP/ota.key" out/update_system.zip
+            rm -f "$RUNNER_TEMP/ota.key"
+            go run ./tools/sign verify "$OTA_PUBLIC_KEY" out/kvm_app
+            go run ./tools/sign verify "$OTA_PUBLIC_KEY" out/update_system.zip
+            signed=SIGNED
+          fi
           (cd out && sha256sum kvm_app | cut -d' ' -f1 > kvm_app.sha256 && sha256sum update_system.zip | cut -d' ' -f1 > update_system.zip.sha256)
-          cat > out/FLASH_NOTES.txt <<'NOTES'
-          Hardened PicoKVM build (UNTESTED ON HARDWARE, UNSIGNED).
+          cat > out/FLASH_NOTES.txt <<NOTES
+          Hardened PicoKVM build (UNTESTED ON HARDWARE, $signed).
 
           This whole zip is the update package: upload it as downloaded in the device UI
           (Settings > Version > update source "local"). It holds version.txt, kvm_app and
@@ -133,11 +144,12 @@ jobs:
           Recovery: UART console or maskrom reflash. Keep the stock image to roll back.
           NOTES
           (cd out && sha256sum kvm_app update_system.zip > SHA256SUMS && cat SHA256SUMS)
+          echo "package state: $signed"
           ls -la out
           {
             echo "### Hardened build ready"
             echo '```'; cat out/SHA256SUMS; echo '```'
-            echo "Download the single artifact picokvm-hardened and upload the zip as is. Untested on hardware."
+            echo "Package is $signed. Download the single artifact picokvm-hardened and upload the zip as is. Untested on hardware."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
