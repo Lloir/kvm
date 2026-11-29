@@ -143,7 +143,8 @@ jobs:
           unzip -l out/picokvm-local-package.zip
           cat > out/FLASH_NOTES.txt <<'NOTES'
           Hardened PicoKVM image (UNTESTED ON HARDWARE, UNSIGNED).
-          - picokvm-local-package.zip: upload it in the device UI (Settings > Version > update source
+          - picokvm-local-package.zip (also published on its own as the picokvm-local-package artifact,
+            which needs no unzipping): upload it in the device UI (Settings > Version > update source
             "local"). It contains version.txt, kvm_app and update_system.zip. A device still running the
             stock Luckfox app accepts it; a hardened build refuses it unless the package is signed.
           - update_system.tar = uboot.img + boot.img + system.img (hardened). Alternatively flash it over
@@ -164,4 +165,13 @@ jobs:
         with:
           name: picokvm-hardened-image
           path: out/
+          retention-days: 14
+
+      # GitHub wraps every artifact download in an outer .zip. Publishing the package files at
+      # the artifact root means that outer zip IS the package the device wants (version.txt at
+      # the top level), so it can be uploaded as downloaded with no unzipping.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: picokvm-local-package
+          path: pkg/*
           retention-days: 14
