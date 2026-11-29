@@ -12,6 +12,9 @@ permissions:
 jobs:
   build-and-check:
     runs-on: ubuntu-latest
+    env:
+      KVM_SYSTEM_COMMIT: 9cba5f5060e0163e63a336141b95ad6711e87980
+      STOCK_TAR_MD5: c393c21cc2a19601bf2c88405c9edc00
     steps:
       - uses: actions/checkout@v4
 
@@ -66,29 +69,10 @@ jobs:
           done
           exit $bad
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kvm_app
-          path: bin/kvm_app*
-          retention-days: 1
-
-  # Runs only when every step above passed. Produces a flashable, hardened system image.
-  # Built from the stock Luckfox kvm_system image (pinned commit + md5), so it is only as
-  # trustworthy as that image; it has NOT been tested on hardware. The artifact is unsigned:
-  # it is for flashing over USB (maskrom), not for the on-device updater, which refuses it.
-  image:
-    needs: build-and-check
-    runs-on: ubuntu-latest
-    env:
-      KVM_SYSTEM_COMMIT: 9cba5f5060e0163e63a336141b95ad6711e87980
-      STOCK_TAR_MD5: c393c21cc2a19601bf2c88405c9edc00
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: kvm_app
-
+      # ---- Everything below runs only if every check above passed (a failing step stops the job). ----
+      # Builds the hardened system image from the stock Luckfox kvm_system image (pinned commit +
+      # md5). NOT tested on hardware. The result is ONE artifact whose zip is itself the package for
+      # the device's local-update upload; it is unsigned, so only a stock-app device accepts it.
       - name: Tools
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends e2fsprogs
 
@@ -107,7 +91,7 @@ jobs:
       - name: Harden the image and bake in kvm_app
         run: |
           chmod +x tools/image/harden_image.sh
-          tools/image/harden_image.sh stock/system.img "$PWD/kvm_app"
+          tools/image/harden_image.sh stock/system.img "$PWD/bin/kvm_app"
 
       - name: Verify the hardened image
         run: |
@@ -120,58 +104,44 @@ jobs:
           for f in /etc/init.d/S35firewall /etc/init.d/S58installapp /etc/init.d/S60tailscale /usr/share/picokvm/kvm_app /usr/bin/tailscaled; do there "$f"; done
           debugfs -R "cat /etc/shadow" "$img" 2>/dev/null | grep -q '^root:!:' || { echo "root password not locked" >&2; exit 1; }
           debugfs -R "cat /oem/usr/bin/RkLunch.sh" "$img" 2>/dev/null | grep -q S58installapp || { echo "RkLunch not patched" >&2; exit 1; }
-          debugfs -R "dump /usr/share/picokvm/kvm_app baked" "$img" 2>/dev/null && cmp baked kvm_app
+          debugfs -R "dump /usr/share/picokvm/kvm_app baked" "$img" 2>/dev/null && cmp baked bin/kvm_app
           e2fsck -fn "$img"
 
-      - name: Repack
+      - name: Package (one artifact, files at the root)
         run: |
           mkdir out
-          (cd stock && tar --format=gnu -cf ../out/update_system.tar uboot.img boot.img system.img)
-          cp kvm_app out/kvm_app
-          [ -f kvm_app.sig ] && cp kvm_app.sig out/kvm_app.sig || true
-
-          # Package for the device's "local update" upload (Settings > Version > local):
-          # a ZIP with version.txt, kvm_app and update_system.zip (a zip holding update_system.tar).
+          (cd stock && tar --format=gnu -cf ../update_system.tar uboot.img boot.img system.img)
           app_version=$(sed -n 's/^VERSION ?= *//p' Makefile | head -1)
-          mkdir pkg
-          printf 'AppVersion: %s\nSystemVersion: 0.1.10\n' "$app_version" > pkg/version.txt
-          cp kvm_app pkg/kvm_app
-          [ -f kvm_app.sig ] && cp kvm_app.sig pkg/kvm_app.sig || true
-          (cd out && zip -q ../pkg/update_system.zip update_system.tar)
-          (cd pkg && sha256sum kvm_app | cut -d' ' -f1 > kvm_app.sha256 && sha256sum update_system.zip | cut -d' ' -f1 > update_system.zip.sha256)
-          (cd pkg && zip -q ../out/picokvm-local-package.zip *)
-          unzip -l out/picokvm-local-package.zip
+          printf 'AppVersion: %s\nSystemVersion: 0.1.10\n' "$app_version" > out/version.txt
+          cp bin/kvm_app out/kvm_app
+          [ -f bin/kvm_app.sig ] && cp bin/kvm_app.sig out/kvm_app.sig || true
+          zip -q out/update_system.zip update_system.tar
+          (cd out && sha256sum kvm_app | cut -d' ' -f1 > kvm_app.sha256 && sha256sum update_system.zip | cut -d' ' -f1 > update_system.zip.sha256)
           cat > out/FLASH_NOTES.txt <<'NOTES'
-          Hardened PicoKVM image (UNTESTED ON HARDWARE, UNSIGNED).
-          - picokvm-local-package.zip (also published on its own as the picokvm-local-package artifact,
-            which needs no unzipping): upload it in the device UI (Settings > Version > update source
-            "local"). It contains version.txt, kvm_app and update_system.zip. A device still running the
-            stock Luckfox app accepts it; a hardened build refuses it unless the package is signed.
-          - update_system.tar = uboot.img + boot.img + system.img (hardened). Alternatively flash it over
-            USB in maskrom mode with Rockchip tools.
-          - kvm_app is also baked into the image and installed to /userdata once on first boot.
-          - First boot: no telnet/SSH, root locked. Open the web UI on the LAN (80/443) and paste a
-            Tailscale auth key (Settings > Access); the LAN window then closes.
-          - Recovery: UART console or maskrom reflash. Keep the stock image to roll back.
+          Hardened PicoKVM build (UNTESTED ON HARDWARE, UNSIGNED).
+
+          This whole zip is the update package: upload it as downloaded in the device UI
+          (Settings > Version > update source "local"). It holds version.txt, kvm_app and
+          update_system.zip (a zip containing update_system.tar). A device still running the stock
+          Luckfox app accepts it; a hardened build refuses it unless the package is signed.
+
+          To flash over USB (maskrom) instead: unzip update_system.zip, then tar -xf update_system.tar
+          to get uboot.img, boot.img and system.img.
+
+          First boot of the hardened image: no telnet/SSH, root locked. Open the web UI on the LAN
+          (80/443) and paste a Tailscale auth key (Settings > Access); the LAN window then closes.
+          Recovery: UART console or maskrom reflash. Keep the stock image to roll back.
           NOTES
-          (cd out && sha256sum update_system.tar kvm_app picokvm-local-package.zip > SHA256SUMS && cat SHA256SUMS)
+          (cd out && sha256sum kvm_app update_system.zip > SHA256SUMS && cat SHA256SUMS)
+          ls -la out
           {
-            echo "### Hardened image built"
+            echo "### Hardened build ready"
             echo '```'; cat out/SHA256SUMS; echo '```'
-            echo "Download from the run's Artifacts (picokvm-hardened-image). Untested on hardware."
+            echo "Download the single artifact picokvm-hardened and upload the zip as is. Untested on hardware."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: picokvm-hardened-image
-          path: out/
-          retention-days: 14
-
-      # GitHub wraps every artifact download in an outer .zip. Publishing the package files at
-      # the artifact root means that outer zip IS the package the device wants (version.txt at
-      # the top level), so it can be uploaded as downloaded with no unzipping.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: picokvm-local-package
-          path: pkg/*
+          name: picokvm-hardened
+          path: out/*
           retention-days: 14
