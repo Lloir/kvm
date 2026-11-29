@@ -19,7 +19,7 @@ export default function StorageSpaceBar({ percentageUsed, bytesUsed, bytesFree }
       </div>
       <div className="h-3.5 w-full overflow-hidden rounded-xs bg-slate-200 dark:bg-slate-700">
         <div
-          className="h-full rounded-xs bg-[rgba(22,152,217,1)] transition-all duration-300 ease-in-out dark:bg-[rgba(45,106,229,1)]"
+          className="h-full rounded-xs bg-[rgba(29,95,214,1)] transition-all duration-300 ease-in-out dark:bg-[rgba(47,111,224,1)]"
           style={{ width: `${percentageUsed}%` }}
         />
       </div>

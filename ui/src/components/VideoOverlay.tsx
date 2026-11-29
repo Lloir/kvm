@@ -62,7 +62,7 @@ export function LoadingVideoOverlay({ show }: LoadingOverlayProps) {
           <OverlayContent>
             <div className="flex flex-col items-center justify-center gap-y-1">
               <div className="animate flex h-12 w-12 items-center justify-center">
-                <LoadingSpinner className="h-8 w-8 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+                <LoadingSpinner className="h-8 w-8 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
               </div>
               <p className="text-center text-sm text-slate-700 dark:text-slate-300">
                 {$at("Loading video stream...")}
@@ -97,7 +97,7 @@ export function LoadingConnectionOverlay({ show, text }: LoadingConnectionOverla
           <OverlayContent>
             <div className="flex flex-col items-center justify-center gap-y-1">
               <div className="animate flex h-12 w-12 items-center justify-center">
-                <LoadingSpinner className="h-8 w-8 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+                <LoadingSpinner className="h-8 w-8 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
               </div>
               <p className="text-center text-sm text-slate-700 dark:text-slate-300">
                 {text}
@@ -176,20 +176,9 @@ export function ConnectionFailedOverlay({
                       icon={<SuaXinSvg />}
                       iconPosition={"end"}
                       onClick={() => setupPeerConnection()}
-                      className={isMobile ? "w-full !h-[40px]" : "w-[49%]"}
+                      className="w-full !h-[40px]"
                     >
                       {$at("Try again")}
-                    </AntdButton>
-
-                    {isMobile && <div className="w-full h-[10px]"></div>}
-                    <AntdButton
-                      href={"https://wiki.luckfox.com/intro"}
-                      icon={<TiaoZhuanSvg />}
-                      iconPosition={"end"}
-                      onClick={() => setupPeerConnection()}
-                      className={isMobile ? "w-full !h-[40px]" : "w-[49%]"}
-                    >
-                      {$at("Troubleshooting Guide")}
                     </AntdButton>
 
                   </div>
@@ -245,7 +234,7 @@ export function PeerConnectionDisconnectedOverlay({
                   <div className="flex items-center gap-x-2">
                     <Card>
                       <div className="flex items-center gap-x-2 p-4">
-                        <LoadingSpinner className="h-4 w-4 text-[rgba(22,152,217,1)] dark:text-[rgba(45,106,229,1)]" />
+                        <LoadingSpinner className="h-4 w-4 text-[rgba(29,95,214,1)] dark:text-[rgba(47,111,224,1)]" />
                         <p className="text-sm text-slate-700 dark:text-slate-300">
                           {$at("Retrying connection...")}
                         </p>
@@ -366,16 +355,6 @@ export function HDMIErrorOverlay({ show, hdmiState }: HDMIErrorOverlayProps) {
                       >
                         {$at("Try Wakeup")}
                       </AntdButton>
-                      {isMobile&&<div className="w-full h-[10px]"></div>}
-
-                      <AntdButton
-                        href={"https://wiki.luckfox.com/intro"}
-                        iconPosition={"end"}
-                        icon={<TiaoZhuanSvg />}
-                        className={isMobile?"w-full !h-[40px]":"w-[49%]"}
-                      >
-                        {$at("Learn more")}
-                      </AntdButton>
                     </div>
                   </div>
                 </div>
@@ -414,14 +393,6 @@ export function HDMIErrorOverlay({ show, hdmiState }: HDMIErrorOverlayProps) {
                       </AntdCard>
                     </div>
                     <div className={`flex  w-full justify-center ${isMobile ? "flex-col h-[40px]" : "flex-row"}`}>
-                      <AntdButton
-                        href={"https://wiki.luckfox.com/intro"}
-                        icon={<TiaoZhuanSvg />}
-                        iconPosition={"end"}
-                        className={isMobile ? "w-full !h-[40px]" : "w-[49%]"}
-                      >
-                        {$at("Learn more")}
-                      </AntdButton>
                     </div>
                   </div>
                 </div>

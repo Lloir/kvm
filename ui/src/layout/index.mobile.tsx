@@ -1047,7 +1047,7 @@ useEffect(() => {
                 {$at("Current system version")}: {systemVersion}
               </p>
               <button
-                className="mt-4 rounded bg-[rgba(22,152,217,1)] dark:bg-[rgba(45,106,229,1)] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                className="mt-4 rounded bg-[rgba(29,95,214,1)] dark:bg-[rgba(47,111,224,1)] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
                 onClick={() => setLowSystemVersionPromptDismissed(true)}
               >
                 {$at("I understand")}

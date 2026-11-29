@@ -438,20 +438,20 @@ function KeyboardWrapper() {
                       <style>
                         {`
                           .simple-keyboard-topcontrol .hg-button.hg-mod-active {
-                            background-color: rgba(22,152,217,0.15) !important;
-                            border-color: rgba(22,152,217,0.6) !important;
+                            background-color: rgba(29,95,214,0.15) !important;
+                            border-color: rgba(29,95,214,0.6) !important;
                           }
                           .simple-keyboard-main .hg-button.modifier-locked,
                           .simple-keyboard-topcontrol .hg-button.modifier-locked,
                           .simple-keyboard-main2 .hg-button.modifier-locked {
-                            background-color: rgba(22,152,217,0.3) !important;
-                            border-color: rgba(22,152,217,0.8) !important;
-                            color: rgba(22,152,217,1) !important;
+                            background-color: rgba(29,95,214,0.3) !important;
+                            border-color: rgba(29,95,214,0.8) !important;
+                            color: rgba(29,95,214,1) !important;
                           }
                           html.dark .simple-keyboard-main .hg-button.modifier-locked,
                           html.dark .simple-keyboard-topcontrol .hg-button.modifier-locked,
                           html.dark .simple-keyboard-main2 .hg-button.modifier-locked {
-                            background-color: rgba(22,152,217,0.5) !important;
+                            background-color: rgba(29,95,214,0.5) !important;
                             color: white !important;
                           }
                           html.dark .simple-keyboard-topcontrol,
@@ -460,7 +460,7 @@ function KeyboardWrapper() {
                           }
                           html.dark .simple-keyboard-topcontrol .hg-button,
                           html.dark .simple-keyboard-main2 .hg-button {
-                            background-color: rgba(26,26,26,1);
+                            background-color: rgba(22,26,34,1);
                             color: white;
                           }
                           /* Add click animation */

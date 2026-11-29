@@ -3,7 +3,7 @@ import { isMobile } from "react-device-detect";
 
 import { GridCard } from "@components/Card";
 import { Button } from "@components/Button";
-import LogoLuckfox from "@/assets/logo-luckfox.png";
+import Brand from "@/components/Brand";
 import { useSettingsStore, useUiStore } from "@/hooks/stores";
 import { useJsonRpc } from "@/hooks/useJsonRpc";
 
@@ -37,10 +37,7 @@ export default function OtherSessionRoute() {
     <GridCard cardClassName="relative mx-auto max-w-md text-left pointer-events-auto z-[10000] !pointer-events-auto">
       <div className="p-10">
         <div className="flex min-h-[140px] flex-col items-start justify-start space-y-4 text-left">
-          <div className="h-[24px]">
-            <img src={LogoLuckfox} alt="" className="h-full dark:hidden" />
-            <img src={LogoLuckfox} alt="" className="hidden h-full dark:block" />
-          </div>
+          <Brand size={24} />
 
           <div className="text-left">
             <p className="text-base font-semibold dark:text-white">

@@ -14,7 +14,7 @@ import { useReactAt } from 'i18n-auto-extractor/react'
 
 import Card, { GridCard } from "@components/Card";
 import { Button } from "@components/Button";
-import LogoLuckfox from "@/assets/logo-luckfox.png";
+import Brand from "@/components/Brand";
 import { formatters } from "@/utils";
 import AutoHeight from "@components/AutoHeight";
 import { InputFieldWithLabel } from "@components/InputField";
@@ -217,16 +217,7 @@ export function Dialog({ onClose }: { onClose: () => void }) {
         <GridCard cardClassName="relative w-full text-left pointer-events-auto">
           <div className="p-10">
             <div className="flex flex-col items-start justify-start space-y-4 text-left">
-              <img
-                src={LogoLuckfox}
-                alt="KVM Logo"
-                className="block h-[24px] dark:hidden"
-              />
-              <img
-                src={LogoLuckfox}
-                alt="KVM Logo"
-                className="hidden h-[24px] dark:mt-0! dark:block"
-              />
+              <Brand size={24} />
               {modalView === "mode" && (
                 <ModeSelectionView
                   onClose={() => onClose()}
@@ -2149,7 +2140,7 @@ export function UsbModeSelector({
             name="mountType"
             onChange={() => setUsbMode("CDROM")}
             checked={usbMode === "CDROM"}
-            className="form-radio h-3 w-3 rounded-full border-slate-800/30 bg-white text-[rgba(22,152,217,1)] transition-opacity focus:ring-[rgba(45,106,229,1)] disabled:opacity-30 dark:text-[rgba(45,106,229,1)]"
+            className="form-radio h-3 w-3 rounded-full border-slate-800/30 bg-white text-[rgba(29,95,214,1)] transition-opacity focus:ring-[rgba(47,111,224,1)] disabled:opacity-30 dark:text-[rgba(47,111,224,1)]"
           />
           <span className="ml-2 text-sm font-medium text-slate-900 dark:text-white">
             CD/DVD
@@ -2162,7 +2153,7 @@ export function UsbModeSelector({
             name="mountType"
             checked={usbMode === "Disk"}
             onChange={() => setUsbMode("Disk")}
-            className="form-radio h-3 w-3 rounded-full border-slate-800/30 bg-white text-[rgba(22,152,217,1)] transition-opacity focus:ring-[rgba(45,106,229,1)] disabled:opacity-30 dark:text-[rgba(45,106,229,1)]"
+            className="form-radio h-3 w-3 rounded-full border-slate-800/30 bg-white text-[rgba(29,95,214,1)] transition-opacity focus:ring-[rgba(47,111,224,1)] disabled:opacity-30 dark:text-[rgba(47,111,224,1)]"
           />
           <span className="ml-2 text-sm font-medium text-slate-900 dark:text-white">
             Disk

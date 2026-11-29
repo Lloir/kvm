@@ -180,7 +180,7 @@ function TabButton({ icon: Icon, index, onClick, disabled, tabCount }: TabButton
       className={`
         h-full flex justify-center items-center ${disabled ? "cursor-default" : "cursor-pointer"} relative
         transition-all duration-200 ease-in-out
-        ${isActive ? "text-[rgba(22,152,217,1)]" : `text-gray-600 ${dark_font_style}`}
+        ${isActive ? "text-[rgba(29,95,214,1)]" : `text-gray-600 ${dark_font_style}`}
       `}
       onClick={() => {
         if (!disabled) {

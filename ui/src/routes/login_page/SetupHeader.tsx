@@ -1,7 +1,7 @@
 import React from "react";
 import { Layout, Select, Typography, Space,theme as AntTheme } from "antd";
 
-import LogoLuckfox from "@assets/logo-luckfox.png";
+import Brand from "@/components/Brand";
 import DeviceAwareComponent from "@/layout/contexts/DeviceAwareComponentProps";
 import { dark_bg_style_fun } from "@/layout/theme_color";
 import { useThemeSettings } from "@routes/login_page/useLocalAuth";
@@ -40,14 +40,7 @@ const SetupHeader: React.FC<SetupHeaderProps> = ({
       className={dark_bg_style_fun(isDark)}
     >
       <div style={{ display: "flex", alignItems: "center" }}>
-        <img
-          src={LogoLuckfox}
-          alt="Luckfox"
-          style={{ width: 24, height: 24, marginRight: 8 }}
-        />
-        <Title level={3} style={{ margin: 0,  fontSize: "18px", fontWeight: 600 }}>
-          LUCKFOX
-        </Title>
+        <Brand size={24} />
       </div>
 
       <Space size="middle">

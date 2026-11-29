@@ -29,19 +29,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       colorPrimaryActive: isDark ? primary_dark_color : primary_color,
       colorPrimaryBgHover: isDark ? primary_dark_color : primary_color,
       colorBgSolidActive: isDark ? primary_dark_color : primary_color,
-      borderRadius: 6,
+      borderRadius: 8,
+      fontFamily: '"Atkinson Hyperlegible", system-ui, sans-serif',
+      fontSize: 15,
+      controlHeight: 38,
     },
     components: {
       Select: {
         colorText: isDark ? '#fff' : '#000',
-        colorBgContainer: isDark ? 'rgba(26,26,26,1)' : '#ffffff',
+        colorBgContainer: isDark ? 'rgba(22,26,34,1)' : '#ffffff',
         algorithm: true,
         colorFillContentHover: isDark ? primary_dark_color : primary_color,
         colorPrimaryBorderHover: isDark ? primary_dark_color : primary_color,
       },
       Input: {
         colorText: isDark ? '#fff' : '#000',
-        colorBgContainer: isDark ? 'rgba(26,26,26,1)' : '#ffffff',
+        colorBgContainer: isDark ? 'rgba(22,26,34,1)' : '#ffffff',
         algorithm: true,
       },
       Button: {
@@ -90,19 +93,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         colorPrimaryActive: isDark ? primary_dark_color : primary_color,
         colorPrimaryBgHover: isDark ? primary_dark_color : primary_color,
         colorBgSolidActive: isDark ? primary_dark_color : primary_color,
-        borderRadius: 6,
+        borderRadius: 8,
+      fontFamily: '"Atkinson Hyperlegible", system-ui, sans-serif',
+      fontSize: 15,
+      controlHeight: 38,
       },
       components: {
         Select: {
           colorText: isDark ? '#fff' : '#000',
-          colorBgContainer: isDark ? 'rgba(26,26,26,1)' : '#ffffff',
+          colorBgContainer: isDark ? 'rgba(22,26,34,1)' : '#ffffff',
           algorithm: true,
           colorFillContentHover: isDark ? primary_dark_color : primary_color,
           colorPrimaryBorderHover: isDark ? primary_dark_color : primary_color,
         },
         Input: {
           colorText: isDark ? '#fff' : '#000',
-          colorBgContainer: isDark ? 'rgba(26,26,26,1)' : '#ffffff',
+          colorBgContainer: isDark ? 'rgba(22,26,34,1)' : '#ffffff',
           algorithm: true,
         },
         Button: {

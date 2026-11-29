@@ -8,7 +8,7 @@ import { useReactAt } from 'i18n-auto-extractor/react'
 import Container from "@components/Container";
 import Card from "@components/Card";
 import { useHidStore, useRTCStore, useUserStore, useVpnStore , useSettingsStore } from "@/hooks/stores";
-import LogoLuckfox from "@/assets/logo-luckfox.png";
+import Brand from "@/components/Brand";
 import USBStateStatus from "@components/Header/USBStateStatus";
 import PeerConnectionStatusCard from "@components/Header/PeerConnectionStatusCard";
 import VpnConnectionStatusCard from "@components/Header/VpnConnectionStatusCard";
@@ -84,16 +84,7 @@ export default function DashboardNavbar({
           <div className="flex shrink-0 items-center gap-x-8">
             <div className="inline-block shrink-0">
               <div className="flex items-center gap-4">
-                <a
-                  href="https://wiki.luckfox.com/intro/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-4"
-                >
-                  <img src={LogoLuckfox} alt="" className="h-[24px] dark:hidden" />
-                  <img src={LogoLuckfox} alt="" className="hidden h-[24px] dark:block" />
-                  <b className="navbar__title text--truncate dark:text-white">LUCKFOX</b>
-                </a>
+                <Brand size={24} />
               </div>
             </div>
 
