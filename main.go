@@ -85,11 +85,8 @@ func Main() {
 	initTimeSync()
 	timeSync.Start()
 
-	// Initialize mDNS
-	if err := initMdns(); err != nil {
-		logger.Error().Err(err).Msg("failed to initialize mDNS")
-		os.Exit(1)
-	}
+	// mDNS intentionally not started: the device is reached over Tailscale and
+	// must not announce its hostname on the LAN.
 	//if mDNS != nil {
 	//	_ = mDNS.SetListenOptions(config.NetworkConfig.GetMDNSMode())
 	//	_ = mDNS.SetLocalNames([]string{
@@ -123,8 +120,6 @@ func Main() {
 	// Initialize native audio socket server
 	StartAudioCtrlSocketServer()
 
-	StartVpnCtrlSocketServer()
-
 	StartDisplayCtrlSocketServer()
 
 	initPrometheus()
@@ -148,11 +143,6 @@ func Main() {
 			//TODO: prepare an error message screen buffer to show on kvm screen
 		}
 
-		err = ExtractAndRunVpnBin()
-		if err != nil {
-			logger.Warn().Err(err).Msg("failed to extract and run vpn bin")
-			//TODO: prepare an error message screen buffer to show on kvm screen
-		}
 	}()
 
 	if isNewEnoughSystem {
@@ -177,9 +167,6 @@ func Main() {
 
 	// initialize display
 	initDisplay()
-
-	// Initialize VPN
-	initVPN()
 
 	go RunWebServer()
 

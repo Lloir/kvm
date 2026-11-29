@@ -1,0 +1,22 @@
+#!/bin/sh
+# Installs the hardened kvm_app shipped inside this image into /userdata exactly once
+# (the stock app may still sit there from the factory firmware). Later signed OTA
+# updates replace it as usual; the marker keeps this from overwriting them.
+SRC=/usr/share/picokvm/kvm_app
+DST=/userdata/picokvm/bin/kvm_app
+MARK=/userdata/picokvm/.hardened_app_installed
+case "$1" in
+	start)
+		[ -f "$SRC" ] || exit 0
+		[ -f "$MARK" ] && exit 0
+		mkdir -p /userdata/picokvm/bin
+		if cp "$SRC" "$DST.new" && chmod 755 "$DST.new" && mv "$DST.new" "$DST"; then
+			touch "$MARK"
+			echo "installed hardened kvm_app"
+		else
+			echo "FAILED to install hardened kvm_app" >&2
+			rm -f "$DST.new"
+		fi
+		;;
+	*) exit 0 ;;
+esac

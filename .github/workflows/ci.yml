@@ -1,0 +1,152 @@
+name: ci
+
+on:
+  push:
+    branches: [luckfox]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.15.0
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Lockfile uses only the official npm registry
+        run: |
+          if grep -q "registry.npmmirror.com" ui/package-lock.json; then
+            echo "package-lock.json pins packages to a third-party mirror" >&2
+            exit 1
+          fi
+
+      - name: Frontend via make frontend (npm ci, tsc, vite build)
+        run: make frontend
+
+      - name: Go vet (linux/arm)
+        run: GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go vet ./...
+
+      - name: Release build (make build_release)
+        env:
+          OTA_PUBLIC_KEY: ${{ vars.OTA_PUBLIC_KEY }}
+          OTA_SIGNING_KEY_B64: ${{ secrets.OTA_SIGNING_KEY }}
+        run: |
+          # Optional: set the OTA_PUBLIC_KEY repo variable and OTA_SIGNING_KEY secret to get a
+          # signed build (bin/kvm_app.sig). Without them the build is unsigned.
+          extra=""
+          if [ -n "$OTA_SIGNING_KEY_B64" ]; then
+            printf '%s' "$OTA_SIGNING_KEY_B64" > "$RUNNER_TEMP/ota.key"
+            extra="OTA_SIGNING_KEY=$RUNNER_TEMP/ota.key"
+          fi
+          CGO_ENABLED=0 make -o frontend build_release OTA_PUBLIC_KEY="$OTA_PUBLIC_KEY" $extra
+          rm -f "$RUNNER_TEMP/ota.key"
+          ls -la bin/
+
+      - name: Go tests (host)
+        run: CGO_ENABLED=0 go test ./tools/... ./internal/...
+
+      - name: No removed vendor endpoints or tunnel clients in the binary
+        run: |
+          bad=0
+          for k in picokvm.top login.xedge gitee.com easytier zerotier cloudflared frpc netbird stun.l.google time.windows.com time.apple.com; do
+            n=$(strings -n 4 bin/kvm_app | grep -ci -- "$k" || true)
+            if [ "$n" != "0" ]; then echo "found '$k' x$n in bin/kvm_app" >&2; bad=1; fi
+          done
+          exit $bad
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kvm_app
+          path: bin/kvm_app*
+          retention-days: 1
+
+  # Runs only when every step above passed. Produces a flashable, hardened system image.
+  # Built from the stock Luckfox kvm_system image (pinned commit + md5), so it is only as
+  # trustworthy as that image; it has NOT been tested on hardware. The artifact is unsigned:
+  # it is for flashing over USB (maskrom), not for the on-device updater, which refuses it.
+  image:
+    needs: build-and-check
+    runs-on: ubuntu-latest
+    env:
+      KVM_SYSTEM_COMMIT: 9cba5f5060e0163e63a336141b95ad6711e87980
+      STOCK_TAR_MD5: c393c21cc2a19601bf2c88405c9edc00
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: kvm_app
+
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends e2fsprogs
+
+      - name: Fetch the stock system image (pinned)
+        run: |
+          mkdir stock && cd stock
+          git init -q && git remote add origin https://github.com/luckfox-eng29/kvm_system.git
+          git fetch -q --depth 1 origin "$KVM_SYSTEM_COMMIT"
+          git checkout -q FETCH_HEAD
+          cat update_system.tar.split.? > update_system.tar
+          got=$(md5sum update_system.tar | cut -d' ' -f1)
+          [ "$got" = "$STOCK_TAR_MD5" ] || { echo "stock image md5 $got != pinned $STOCK_TAR_MD5" >&2; exit 1; }
+          tar -xf update_system.tar
+          ls -la uboot.img boot.img system.img
+
+      - name: Harden the image and bake in kvm_app
+        run: |
+          chmod +x tools/image/harden_image.sh
+          tools/image/harden_image.sh stock/system.img "$PWD/kvm_app"
+
+      - name: Verify the hardened image
+        run: |
+          img=stock/system.img
+          gone() { debugfs -R "stat $1" "$img" 2>&1 | grep -q "not found" || { echo "still present: $1" >&2; exit 1; }; }
+          there() { debugfs -R "stat $1" "$img" 2>&1 | grep -q "Inode:" || { echo "missing: $1" >&2; exit 1; }; }
+          for f in /etc/init.d/S50telnet /etc/init.d/S50sshd /etc/init.d/S05avahi-setup.sh /etc/init.d/S90collectd \
+                   /usr/bin/kvm_vpn /usr/bin/frpc /usr/bin/cloudflared /usr/bin/zerotier-one /usr/bin/easytier-core \
+                   /usr/sbin/telnetd /usr/sbin/sshd /usr/sbin/inetd /usr/sbin/crond; do gone "$f"; done
+          for f in /etc/init.d/S35firewall /etc/init.d/S58installapp /etc/init.d/S60tailscale /usr/share/picokvm/kvm_app /usr/bin/tailscaled; do there "$f"; done
+          debugfs -R "cat /etc/shadow" "$img" 2>/dev/null | grep -q '^root:!:' || { echo "root password not locked" >&2; exit 1; }
+          debugfs -R "cat /oem/usr/bin/RkLunch.sh" "$img" 2>/dev/null | grep -q S58installapp || { echo "RkLunch not patched" >&2; exit 1; }
+          debugfs -R "dump /usr/share/picokvm/kvm_app baked" "$img" 2>/dev/null && cmp baked kvm_app
+          e2fsck -fn "$img"
+
+      - name: Repack
+        run: |
+          mkdir out
+          (cd stock && tar --format=gnu -cf ../out/update_system.tar uboot.img boot.img system.img)
+          cp kvm_app out/kvm_app
+          [ -f kvm_app.sig ] && cp kvm_app.sig out/kvm_app.sig || true
+          cat > out/FLASH_NOTES.txt <<'NOTES'
+          Hardened PicoKVM image (UNTESTED ON HARDWARE, UNSIGNED).
+          - update_system.tar = uboot.img + boot.img + system.img (hardened). Flash over USB in
+            maskrom mode with Rockchip tools; the on-device updater will refuse it (no signature).
+          - kvm_app is also baked into the image and installed to /userdata once on first boot.
+          - First boot: no telnet/SSH, root locked. Open the web UI on the LAN (80/443) and paste a
+            Tailscale auth key (Settings > Access); the LAN window then closes.
+          - Recovery: UART console or maskrom reflash. Keep the stock image to roll back.
+          NOTES
+          (cd out && sha256sum update_system.tar kvm_app > SHA256SUMS && cat SHA256SUMS)
+          {
+            echo "### Hardened image built"
+            echo '```'; cat out/SHA256SUMS; echo '```'
+            echo "Download from the run's Artifacts (picokvm-hardened-image). Untested on hardware."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: picokvm-hardened-image
+          path: out/
+          retention-days: 14

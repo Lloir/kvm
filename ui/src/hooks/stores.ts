@@ -1002,7 +1002,7 @@ export interface UpdateState {
 export const useUpdateStore = create<UpdateState>(set => ({
   isUpdatePending: false,
   setIsUpdatePending: isPending => set({ isUpdatePending: isPending }),
-  versionUpdateSource: "github",
+  versionUpdateSource: "custom",
   setVersionUpdateSource: source => set({ versionUpdateSource: source }),
   versionLocalPackageInfo: null,
   setVersionLocalPackageInfo: info => set({ versionLocalPackageInfo: info }),
@@ -1397,45 +1397,15 @@ export const useMacrosStore = create<MacrosState>((set, get) => ({
   },
 }));
 
-// The device exposes every overlay network through its own RPC: TailScale and
-// ZeroTier answer with a settings object, NetBird with a status object, and the
-// rest with nothing but `{ running: bool }`. Rather than mirror six
-// near-identical field triplets in this store, the flag-only tunnels share one
-// generic map that the Remote drawer refreshes while it is open.
-export type TunnelKey = "netbird" | "wireguard" | "easytier" | "vnt" | "frpc" | "cloudflared";
-
-export interface TunnelEntry {
-  up: boolean;
-  /** Same vocabulary as STATE_LABEL in RemoteStatusPanel.tsx. */
-  state: string;
-  /** Address or reason worth showing instead of the state label. */
-  detail?: string;
-}
-
 export interface VpnState {
   tailScaleConnectionState: "connecting" | "connected" | "disconnected" | "closed" | "logined";
   setTailScaleConnectionState: (state: VpnState["tailScaleConnectionState"]) => void;
   
   tailScaleLoginUrl: string | null;
   setTailScaleLoginUrl: (url: string) => void;
-  
-  tailScaleXEdge: boolean;
-  setTailScaleXEdge: (xEdge: boolean) => void;
 
   tailScaleIP: string | null;
   setTailScaleIP: (ip: string) => void;
-  
-  zeroTierConnectionState: "connecting" | "connected" | "disconnected" | "closed" | "logined";
-  setZeroTierConnectionState: (state: VpnState["zeroTierConnectionState"]) => void;
- 
-  zeroTierNetworkID: string | null;
-  setZeroTierNetworkID: (networkID: string) => void;
-  
-  zeroTierIP: string | null;
-  setZeroTierIP: (ip: string) => void;
-
-  tunnelEntries: Partial<Record<TunnelKey, TunnelEntry>>;
-  setTunnelEntry: (key: TunnelKey, entry: TunnelEntry) => void;
 };
 
 export const useVpnStore = create<VpnState>(set => ({
@@ -1443,21 +1413,8 @@ export const useVpnStore = create<VpnState>(set => ({
   setTailScaleConnectionState: state => set({ tailScaleConnectionState: state }),
   tailScaleLoginUrl: null,
   setTailScaleLoginUrl: url => set({ tailScaleLoginUrl: url }),
-  tailScaleXEdge: false,
-  setTailScaleXEdge: xEdge => set({ tailScaleXEdge: xEdge }),
   tailScaleIP: null,
   setTailScaleIP: url => set({ tailScaleIP: url }),
-  
-  zeroTierConnectionState: "disconnected",
-  setZeroTierConnectionState: state => set({ zeroTierConnectionState: state }),
-  zeroTierNetworkID: null,
-  setZeroTierNetworkID: networkID => set({ zeroTierNetworkID: networkID }),
-  zeroTierIP: null,
-  setZeroTierIP: networkID => set({ zeroTierIP: networkID }),
-
-  tunnelEntries: {},
-  setTunnelEntry: (key, entry) =>
-    set(state => ({ tunnelEntries: { ...state.tunnelEntries, [key]: entry } })),
 }));
 
 export interface MacrosSideState {

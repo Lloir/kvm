@@ -1,3 +1,7 @@
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/400-italic.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+@import "@fontsource/atkinson-hyperlegible-mono/400.css";
 @import "tailwindcss";
 
 @config "../tailwind.config.js";
@@ -10,10 +14,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Circular", sans-serif;
-  --font-display: "Circular", sans-serif;
-  --font-serif: "Circular", serif;
-  --font-mono: "Source Code Pro Variable", monospace;
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-display: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-serif: "Atkinson Hyperlegible", serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
 
   --grid-layout: auto 1fr auto;
   --grid-headerBody: auto 1fr;

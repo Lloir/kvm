@@ -39,7 +39,6 @@ export default function DashboardNavbar({
 }: NavbarProps) {
   const peerConnectionState = useRTCStore(state => state.peerConnectionState);
   const tailScaleConnectionState = useVpnStore(state => state.tailScaleConnectionState);
-  const zeroTierConnectionState  = useVpnStore(state => state.zeroTierConnectionState);
   const setUser = useUserStore(state => state.setUser);
   const navigate = useNavigate();
   const onLogout = useCallback(async () => {
@@ -150,12 +149,6 @@ export default function DashboardNavbar({
                       <VpnConnectionStatusCard
                         state={peerConnectionState === "connected" ? tailScaleConnectionState : "disconnected"}
                         title="TailScale"
-                      />
-                    </div>
-                    <div className="hidden w-[159px] md:block">
-                      <VpnConnectionStatusCard
-                        state={peerConnectionState === "connected" ? zeroTierConnectionState : "disconnected"}
-                        title="ZeroTier"
                       />
                     </div>
                   </>

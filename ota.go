@@ -9,7 +9,6 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -103,48 +102,14 @@ type UpdateStatus struct {
 	Error string `json:"error,omitempty"`
 }
 
-var UpdateGithubAppReleaseUrls = []string{
-	"https://api.github.com/repos/LuckfoxTECH/kvm/releases/latest",
-	"https://api.github.com/repos/LuckfoxTECH/kvm_app/releases/latest",
-	"https://api.github.com/repos/luckfox-eng29/kvm/releases/latest",
-	"https://api.github.com/repos/luckfox-eng29/kvm_app/releases/latest",
-}
-
-var UpdateGiteeAppReleaseUrls = []string{
-	"https://gitee.com/api/v5/repos/LuckfoxTECH/kvm/releases/latest",
-	"https://gitee.com/api/v5/repos/LuckfoxTECH/kvm_app/releases/latest",
-	"https://gitee.com/api/v5/repos/luckfox-eng29/kvm/releases/latest",
-	"https://gitee.com/api/v5/repos/luckfox-eng29/kvm_app/releases/latest",
-}
-
-var UpdateGithubSystemReleaseUrls = []string{
-	"https://api.github.com/repos/LuckfoxTECH/kvm_system/releases/latest",
-	"https://api.github.com/repos/luckfox-eng29/kvm_system/releases/latest",
-}
-
-var UpdateGiteeSystemReleaseUrls = []string{
-	"https://gitee.com/api/v5/repos/LuckfoxTECH/kvm_system/releases/latest",
-	"https://gitee.com/api/v5/repos/luckfox-eng29/kvm_system/releases/latest",
-}
-
-var UpdateGiteeSystemZipUrls = []string{
-	"https://gitee.com/LuckfoxTECH/kvm_system/archive/refs/tags/",
-	"https://gitee.com/luckfox-eng29/kvm_system/archive/refs/tags/",
-}
-
-const cdnUpdateBaseURL = "https://cdn.picokvm.top/luckfox_picokvm_firmware/lastest/"
-
 var builtAppVersion = "0.1.4+dev"
 
 var (
-	updateSource        = "github"
+	updateSource        = "custom" // hardened build: only a user-configured HTTPS source (or a local package)
 	customUpdateBaseURL string
 )
 
 const (
-	updateSourceGithub = "github"
-	updateSourceGitee  = "gitee"
-	updateSourceCDN    = "cdn"
 	updateSourceCustom = "custom"
 	updateSourceLocal  = "local"
 	localPackageDir    = "/userdata/picokvm/ota_local_pkg"
@@ -155,7 +120,7 @@ var otaUploadMutex sync.Mutex
 
 func rpcSetUpdateSource(source string) error {
 	switch source {
-	case updateSourceGithub, updateSourceGitee, updateSourceCDN, updateSourceCustom, updateSourceLocal:
+	case updateSourceCustom, updateSourceLocal:
 	default:
 		return fmt.Errorf("invalid update source: %s", source)
 	}
@@ -183,324 +148,18 @@ func GetLocalVersion() (systemVersion *semver.Version, appVersion *semver.Versio
 }
 
 func fetchUpdateMetadata(ctx context.Context, deviceId string) (*RemoteMetadata, error) {
-	if updateSource == updateSourceCDN || updateSource == updateSourceCustom {
-		baseURL := cdnUpdateBaseURL
-		if updateSource == updateSourceCustom {
-			if strings.TrimSpace(customUpdateBaseURL) == "" {
-				return nil, fmt.Errorf("custom update base URL is not set")
-			}
-			baseURL = customUpdateBaseURL
-		}
-		return fetchUpdateMetadataFromBaseURL(ctx, baseURL)
-	}
-
 	_ = deviceId
-
-	appVersionRemote, appURL, appSha256, appSigURL, err := fetchKvmAppLatestRelease(ctx)
-	if err != nil {
-		return nil, err
+	base := strings.TrimSpace(customUpdateBaseURL)
+	if !strings.HasPrefix(base, "https://") {
+		return nil, fmt.Errorf("updates disabled: set a custom https:// update base URL")
 	}
-
-	systemVersionRemote, systemZipURL, systemSigURL, err := fetchKvmSystemLatestRelease(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return &RemoteMetadata{
-		AppUrl:        appURL,
-		AppVersion:    appVersionRemote,
-		AppHash:       appSha256,
-		AppSigUrl:     appSigURL,
-		SystemUrl:     systemZipURL,
-		SystemVersion: systemVersionRemote,
-		SystemSigUrl:  systemSigURL,
-	}, nil
-}
-
-func fetchKvmAppLatestRelease(ctx context.Context) (tag string, downloadURL string, sha256 string, sigURL string, err error) {
-	apiURLs := UpdateGithubAppReleaseUrls
-	fallbackToGithub := false
-	if updateSource == updateSourceGitee {
-		apiURLs = UpdateGiteeAppReleaseUrls
-		fallbackToGithub = true
-	}
-
-	tryFetch := func(urls []string) (string, string, string, string, error) {
-		var lastErr error
-		for _, apiURL := range urls {
-			req, err := http.NewRequestWithContext(ctx, "GET", apiURL, nil)
-			if err != nil {
-				lastErr = fmt.Errorf("failed to create release request for %s: %w", apiURL, err)
-				continue
-			}
-
-			resp, err := http.DefaultClient.Do(req)
-			if err != nil {
-				lastErr = fmt.Errorf("failed to fetch release from %s: %w", apiURL, err)
-				continue
-			}
-
-			output, readErr := io.ReadAll(resp.Body)
-			resp.Body.Close()
-			if readErr != nil {
-				lastErr = fmt.Errorf("failed to read release response from %s: %w", apiURL, readErr)
-				continue
-			}
-
-			if resp.StatusCode != http.StatusOK {
-				lastErr = fmt.Errorf(
-					"failed to fetch release from %s: status %d: %s",
-					apiURL,
-					resp.StatusCode,
-					strings.TrimSpace(string(output)),
-				)
-				continue
-			}
-
-			var release struct {
-				TagName string         `json:"tag_name"`
-				Assets  []releaseAsset `json:"assets"`
-			}
-			if err := json.Unmarshal(output, &release); err != nil {
-				lastErr = fmt.Errorf("failed to parse releases JSON from %s: %w", apiURL, err)
-				continue
-			}
-
-			tag := strings.TrimSpace(release.TagName)
-			if tag == "" {
-				lastErr = fmt.Errorf("empty tag_name from %s", apiURL)
-				continue
-			}
-
-			var downloadURL, sha256, sigURL string
-			for _, asset := range release.Assets {
-				name := strings.ToLower(strings.TrimSpace(asset.Name))
-				u := strings.TrimSpace(asset.BrowserDownloadURL)
-				if strings.HasSuffix(name, ".sig") || strings.HasSuffix(name, ".sha256") || strings.HasSuffix(name, ".sha2565") {
-					if strings.HasSuffix(name, ".sig") && sigURL == "" {
-						sigURL = u
-					}
-					continue
-				}
-				if downloadURL == "" {
-					downloadURL = u
-					sha256 = strings.TrimPrefix(strings.TrimSpace(asset.Digest), "sha256:")
-				}
-			}
-
-			if strings.TrimSpace(downloadURL) == "" {
-				lastErr = fmt.Errorf("empty app download url from %s", apiURL)
-				continue
-			}
-
-			return tag, downloadURL, sha256, sigURL, nil
-		}
-
-		if lastErr == nil {
-			lastErr = fmt.Errorf("no app release API URLs configured")
-		}
-		return "", "", "", "", lastErr
-	}
-
-	var lastErr error
-	tag, downloadURL, sha256, sigURL, err = tryFetch(apiURLs)
-	if err == nil {
-		return tag, downloadURL, sha256, sigURL, nil
-	}
-
-	lastErr = err
-	if updateSource == updateSourceGitee && fallbackToGithub {
-		var ghSigURL string
-		tag, downloadURL, sha256, ghSigURL, err = tryFetch(UpdateGithubAppReleaseUrls)
-		if err == nil {
-			downloadURL = strings.Replace(downloadURL, "github.com", "gitee.com", 1)
-			ghSigURL = strings.Replace(ghSigURL, "github.com", "gitee.com", 1)
-			return tag, downloadURL, sha256, ghSigURL, nil
-		}
-		lastErr = fmt.Errorf("gitee app release fetch failed (%v); github fallback failed (%w)", lastErr, err)
-	}
-	return "", "", "", "", lastErr
+	return fetchUpdateMetadataFromBaseURL(ctx, base)
 }
 
 type releaseAsset struct {
 	BrowserDownloadURL string `json:"browser_download_url"`
 	Name               string `json:"name"`
 	Digest             string `json:"digest"`
-}
-
-func pickZipAssetURL(assets []releaseAsset) string {
-	for _, a := range assets {
-		u := strings.TrimSpace(a.BrowserDownloadURL)
-		if u == "" {
-			continue
-		}
-		name := strings.ToLower(strings.TrimSpace(a.Name))
-		if strings.HasSuffix(name, ".zip") || strings.HasSuffix(strings.ToLower(u), ".zip") {
-			return u
-		}
-	}
-	if len(assets) == 1 {
-		return strings.TrimSpace(assets[0].BrowserDownloadURL)
-	}
-	return ""
-}
-
-func fetchKvmSystemLatestRelease(ctx context.Context) (tag string, zipURL string, sigURL string, err error) {
-	apiURLs := UpdateGithubSystemReleaseUrls
-	fallbackToGithub := false
-	if updateSource == updateSourceGitee {
-		apiURLs = UpdateGiteeSystemReleaseUrls
-		fallbackToGithub = true
-	}
-
-	var lastErr error
-	for _, apiURL := range apiURLs {
-		req, err := http.NewRequestWithContext(ctx, "GET", apiURL, nil)
-		if err != nil {
-			lastErr = fmt.Errorf("error creating system release request: %w", err)
-			continue
-		}
-
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			lastErr = fmt.Errorf("error fetching system release: %w", err)
-			continue
-		}
-
-		body, readErr := io.ReadAll(resp.Body)
-		resp.Body.Close()
-		if readErr != nil {
-			lastErr = fmt.Errorf("error reading system release response: %w", readErr)
-			continue
-		}
-
-		if resp.StatusCode != http.StatusOK {
-			lastErr = fmt.Errorf(
-				"unexpected status code fetching system release from %s: %d, %s",
-				apiURL,
-				resp.StatusCode,
-				strings.TrimSpace(string(body)),
-			)
-			continue
-		}
-
-		var release struct {
-			TagName    string         `json:"tag_name"`
-			ZipballURL string         `json:"zipball_url"`
-			Assets     []releaseAsset `json:"assets"`
-		}
-		if err := json.Unmarshal(body, &release); err != nil {
-			lastErr = fmt.Errorf("error parsing system release JSON from %s: %w", apiURL, err)
-			continue
-		}
-
-		tag := strings.TrimSpace(release.TagName)
-		if tag == "" {
-			lastErr = fmt.Errorf("empty system tag_name from %s", apiURL)
-			continue
-		}
-
-		var sysSigURL string
-		for _, asset := range release.Assets {
-			name := strings.ToLower(strings.TrimSpace(asset.Name))
-			if strings.HasSuffix(name, ".sig") && sysSigURL == "" {
-				sysSigURL = strings.TrimSpace(asset.BrowserDownloadURL)
-			}
-		}
-		if u := pickZipAssetURL(release.Assets); strings.TrimSpace(u) != "" {
-			return tag, strings.TrimSpace(u), sysSigURL, nil
-		}
-		if strings.TrimSpace(release.ZipballURL) != "" {
-			return tag, strings.TrimSpace(release.ZipballURL), sysSigURL, nil
-		}
-
-		lastErr = fmt.Errorf("no usable system archive url in release response from %s", apiURL)
-		continue
-	}
-
-	if lastErr == nil {
-		lastErr = fmt.Errorf("no system release API URLs configured")
-	}
-	if updateSource == updateSourceGitee && fallbackToGithub {
-		var githubErr error
-		var githubTag string
-		var githubZipURL string
-		for i, apiURL := range UpdateGithubSystemReleaseUrls {
-			githubTag, githubZipURL, _, githubErr = func(apiURL string) (string, string, string, error) {
-				req, err := http.NewRequestWithContext(ctx, "GET", apiURL, nil)
-				if err != nil {
-					return "", "", "", fmt.Errorf("error creating system release request: %w", err)
-				}
-				resp, err := http.DefaultClient.Do(req)
-				if err != nil {
-					return "", "", "", fmt.Errorf("error fetching system release: %w", err)
-				}
-				body, readErr := io.ReadAll(resp.Body)
-				resp.Body.Close()
-				if readErr != nil {
-					return "", "", "", fmt.Errorf("error reading system release response: %w", readErr)
-				}
-				if resp.StatusCode != http.StatusOK {
-					return "", "", "", fmt.Errorf(
-						"unexpected status code fetching system release from %s: %d, %s",
-						apiURL,
-						resp.StatusCode,
-						strings.TrimSpace(string(body)),
-					)
-				}
-				var release struct {
-					TagName    string         `json:"tag_name"`
-					ZipballURL string         `json:"zipball_url"`
-					Assets     []releaseAsset `json:"assets"`
-				}
-				if err := json.Unmarshal(body, &release); err != nil {
-					return "", "", "", fmt.Errorf("error parsing system release JSON from %s: %w", apiURL, err)
-				}
-				tag := strings.TrimSpace(release.TagName)
-				if tag == "" {
-					return "", "", "", fmt.Errorf("empty system tag_name from %s", apiURL)
-				}
-				var sigURL string
-				for _, asset := range release.Assets {
-					name := strings.ToLower(strings.TrimSpace(asset.Name))
-					if strings.HasSuffix(name, ".sig") && sigURL == "" {
-						sigURL = strings.TrimSpace(asset.BrowserDownloadURL)
-					}
-				}
-				if u := pickZipAssetURL(release.Assets); strings.TrimSpace(u) != "" {
-					return tag, strings.TrimSpace(u), sigURL, nil
-				}
-				if strings.TrimSpace(release.ZipballURL) != "" {
-					return tag, strings.TrimSpace(release.ZipballURL), sigURL, nil
-				}
-				return "", "", "", fmt.Errorf("no usable system archive url in release response from %s", apiURL)
-			}(apiURL)
-			if githubErr == nil && strings.TrimSpace(githubTag) != "" {
-				_ = githubZipURL
-				selectedZipURL := ""
-				if i < len(UpdateGiteeSystemZipUrls) {
-					selectedZipURL = UpdateGiteeSystemZipUrls[i]
-				} else if len(UpdateGiteeSystemZipUrls) > 0 {
-					selectedZipURL = UpdateGiteeSystemZipUrls[0]
-				}
-				if strings.TrimSpace(selectedZipURL) != "" {
-					zipTag := strings.TrimSpace(githubTag)
-					if v, parseErr := semver.NewVersion(zipTag); parseErr == nil && v != nil {
-						zipTag = v.String()
-					} else {
-						zipTag = strings.TrimPrefix(zipTag, "v")
-						zipTag = strings.TrimPrefix(zipTag, "V")
-					}
-					zipURL := strings.TrimRight(selectedZipURL, "/") + "/" + zipTag + ".zip"
-					return githubTag, zipURL, "", nil
-				}
-				githubErr = fmt.Errorf("no gitee system zip urls configured")
-				break
-			}
-		}
-		return "", "", "", fmt.Errorf("gitee system release fetch failed (%v); github fallback failed (%w)", lastErr, githubErr)
-	}
-	return "", "", "", lastErr
 }
 
 func fetchUpdateMetadataFromBaseURL(ctx context.Context, baseURL string) (*RemoteMetadata, error) {
@@ -720,7 +379,10 @@ func normalizeBaseURL(baseURL string) string {
 	if s == "" {
 		return s
 	}
-	if !strings.HasPrefix(s, "http://") && !strings.HasPrefix(s, "https://") {
+	if strings.HasPrefix(s, "http://") {
+		return "" // hardened build: cleartext update sources are rejected
+	}
+	if !strings.HasPrefix(s, "https://") {
 		s = "https://" + s
 	}
 	if !strings.HasSuffix(s, "/") {
@@ -758,48 +420,6 @@ func parseVersionTxt(s string) (appVersion string, systemVersion string, err err
 	return appVersion, systemVersion, nil
 }
 
-func shouldProxyUpdateDownloadURL(u *url.URL) bool {
-	if u == nil {
-		return false
-	}
-	host := strings.ToLower(strings.TrimSpace(u.Hostname()))
-	if host == "" {
-		return false
-	}
-	if host == "github.com" || host == "api.github.com" || host == "codeload.github.com" || host == "raw.githubusercontent.com" {
-		return true
-	}
-	if strings.HasSuffix(host, ".github.com") || strings.HasSuffix(host, ".githubusercontent.com") || strings.HasSuffix(host, ".githubassets.com") {
-		return true
-	}
-	return false
-}
-
-func applyUpdateDownloadProxyPrefix(rawURL string) string {
-	if config == nil {
-		return rawURL
-	}
-	proxy := strings.TrimSpace(config.UpdateDownloadProxy)
-	if proxy == "" {
-		return rawURL
-	}
-	proxy = strings.TrimRight(proxy, "/") + "/"
-	if strings.HasPrefix(rawURL, proxy) {
-		return rawURL
-	}
-	parsed, err := url.Parse(rawURL)
-	if err != nil || parsed == nil {
-		return rawURL
-	}
-	if parsed.Scheme != "http" && parsed.Scheme != "https" {
-		return rawURL
-	}
-	if !shouldProxyUpdateDownloadURL(parsed) {
-		return rawURL
-	}
-	return proxy + rawURL
-}
-
 func downloadFile(
 	ctx context.Context,
 	path string,
@@ -812,7 +432,7 @@ func downloadFile(
 	//		return fmt.Errorf("error removing existing file: %w", err)
 	//	}
 	//}
-	finalURL := applyUpdateDownloadProxyPrefix(url)
+	finalURL := url
 	otaLogger.Info().Str("path", path).Str("url", finalURL).Msg("downloading file")
 
 	unverifiedPath := path + ".unverified"
@@ -988,160 +608,6 @@ func downloadFile(
 	return nil
 }
 
-func prepareSystemUpdateTarFromKvmSystemZip(
-	ctx context.Context,
-	zipURL string,
-	outputTarPath string,
-	downloadProgress *float32,
-	downloadSpeedBps *float32,
-	verificationProgress *float32,
-	sigURL string,
-	expectedHash string,
-	scopedLogger *zerolog.Logger,
-) error {
-	if scopedLogger == nil {
-		scopedLogger = otaLogger
-	}
-
-	baseDir := "/userdata/picokvm"
-	workDir := filepath.Join(baseDir, "kvm_system_work")
-	extractDir := filepath.Join(workDir, "extract")
-	zipPath := filepath.Join(workDir, "master.zip")
-
-	if err := os.MkdirAll(workDir, 0o755); err != nil {
-		return fmt.Errorf("error creating work dir: %w", err)
-	}
-
-	if err := os.RemoveAll(extractDir); err != nil {
-		return fmt.Errorf("error cleaning extract dir: %w", err)
-	}
-	if err := os.MkdirAll(extractDir, 0o755); err != nil {
-		return fmt.Errorf("error creating extract dir: %w", err)
-	}
-
-	if verificationProgress != nil {
-		*verificationProgress = 0
-		triggerOTAStateUpdate()
-	}
-
-	maxAttempts := 3
-	var lastErr error
-	for attempt := 1; attempt <= maxAttempts; attempt++ {
-		if downloadProgress != nil {
-			*downloadProgress = 0
-		}
-		if downloadSpeedBps != nil {
-			*downloadSpeedBps = 0
-		}
-		if downloadProgress != nil || downloadSpeedBps != nil {
-			triggerOTAStateUpdate()
-		}
-
-		if err := downloadFile(ctx, zipPath, zipURL, downloadProgress, downloadSpeedBps); err != nil {
-			lastErr = err
-		} else {
-			zipUnverifiedPath := zipPath + ".unverified"
-			if _, err := os.Stat(zipUnverifiedPath); err != nil {
-				lastErr = fmt.Errorf("downloaded zip not found: %s: %w", zipUnverifiedPath, err)
-			} else if sigURL != "" || expectedHash != "" {
-				if err := verifyFile(ctx, zipPath, expectedHash, sigURL, verificationProgress, scopedLogger); err != nil {
-					lastErr = fmt.Errorf("system zip verification failed: %w", err)
-				} else if err := unzipArchive(zipUnverifiedPath, extractDir); err != nil {
-					lastErr = err
-				} else {
-					lastErr = nil
-					break
-				}
-			} else if err := unzipArchive(zipUnverifiedPath, extractDir); err != nil {
-				lastErr = err
-			} else {
-				lastErr = nil
-				break
-			}
-		}
-
-		_ = os.Remove(zipPath + ".unverified")
-		_ = os.RemoveAll(extractDir)
-		_ = os.MkdirAll(extractDir, 0o755)
-		if attempt < maxAttempts {
-			time.Sleep(time.Duration(attempt*2) * time.Second)
-		}
-	}
-	if lastErr != nil {
-		return lastErr
-	}
-
-	extractedRoot := filepath.Join(extractDir, "kvm_system-master")
-	if _, err := os.Stat(extractedRoot); err != nil {
-		entries, readErr := os.ReadDir(extractDir)
-		if readErr != nil {
-			return fmt.Errorf("error reading extracted dir: %w", readErr)
-		}
-		found := ""
-		for _, entry := range entries {
-			if entry.IsDir() {
-				found = filepath.Join(extractDir, entry.Name())
-				break
-			}
-		}
-		if found == "" {
-			return fmt.Errorf("unable to find extracted root dir in %s", extractDir)
-		}
-		extractedRoot = found
-	}
-
-	scriptPath := filepath.Join(extractedRoot, "split_and_check_md5.sh")
-	if _, err := os.Stat(scriptPath); err != nil {
-		return fmt.Errorf("split_and_check_md5.sh not found: %w", err)
-	}
-	if err := os.Chmod(scriptPath, 0o755); err != nil {
-		return fmt.Errorf("error chmod split_and_check_md5.sh: %w", err)
-	}
-
-	var out bytes.Buffer
-	cmd := exec.Command(scriptPath, "merge", "update_system.tar")
-	cmd.Dir = extractedRoot
-	cmd.Stdout = &out
-	cmd.Stderr = &out
-	if err := cmd.Run(); err != nil {
-		out.Reset()
-		cmd2 := exec.Command("/bin/sh", scriptPath, "merge", "update_system.tar")
-		cmd2.Dir = extractedRoot
-		cmd2.Stdout = &out
-		cmd2.Stderr = &out
-		if err2 := cmd2.Run(); err2 != nil {
-			return fmt.Errorf("error merging split system tar: %w / %w\nOutput: %s", err, err2, out.String())
-		}
-	}
-
-	tarSourcePath := filepath.Join(extractedRoot, "update_system.tar")
-	if _, err := os.Stat(tarSourcePath); err != nil {
-		return fmt.Errorf("merged tar not found: %s: %w\nOutput: %s", tarSourcePath, err, out.String())
-	}
-
-	if err := os.RemoveAll(outputTarPath); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("error removing existing system tar: %w", err)
-	}
-	if err := os.Rename(tarSourcePath, outputTarPath); err != nil {
-		return fmt.Errorf("error moving merged tar into place: %w", err)
-	}
-
-	if verificationProgress != nil {
-		*verificationProgress = 1
-		triggerOTAStateUpdate()
-	}
-
-	if err := os.RemoveAll(extractDir); err != nil {
-		scopedLogger.Warn().Err(err).Str("path", extractDir).Msg("Failed to cleanup extracted system zip")
-	}
-	zipUnverifiedPath := zipPath + ".unverified"
-	if err := os.Remove(zipUnverifiedPath); err != nil {
-		scopedLogger.Warn().Err(err).Str("path", zipUnverifiedPath).Msg("Failed to cleanup system zip")
-	}
-
-	return nil
-}
-
 func unzipArchive(zipPath string, destDir string) error {
 	reader, err := zip.OpenReader(zipPath)
 	if err != nil {
@@ -1204,39 +670,30 @@ func verifyFile(ctx context.Context, path string, expectedHash string, sigURL st
 
 	unverifiedPath := path + ".unverified"
 
-	if strings.TrimSpace(sigURL) == "" && strings.TrimSpace(expectedHash) == "" {
-		return fmt.Errorf("refusing to flash unverified firmware: no signature URL and no hash provided")
+	// Hardened build: fail closed. A valid signature AND a matching hash are both
+	// required; a missing key, signature URL, signature file or hash is an error.
+	if strings.TrimSpace(sigURL) == "" {
+		return fmt.Errorf("refusing unverified firmware: no signature URL")
 	}
-
-	if strings.TrimSpace(sigURL) != "" {
-		sigBasePath := path + ".sig"
-		sigDownloadErr := downloadFile(ctx, sigBasePath, sigURL, nil, nil)
-		sigPath := sigBasePath + ".unverified"
-		if sigDownloadErr != nil {
-			scopedLogger.Warn().Err(sigDownloadErr).Str("sigURL", sigURL).Msg("failed to download signature file, falling back to hash-only verification")
-		} else {
-			sigPresent, sigErr := verifyFileSignature(unverifiedPath, sigPath, scopedLogger)
-			_ = os.Remove(sigPath)
-			if sigPresent && sigErr != nil {
-				return fmt.Errorf("signature verification failed: %w", sigErr)
-			}
-			if sigPresent && sigErr == nil {
-				scopedLogger.Info().Str("path", path).Msg("firmware signature verified, proceeding to hash check")
-			}
-		}
-	} else {
-		scopedLogger.Info().Str("path", path).Msg("no signature URL provided, skipping signature verification")
-	}
-
 	if strings.TrimSpace(expectedHash) == "" {
-		if err := os.Rename(unverifiedPath, path); err != nil {
-			return fmt.Errorf("error renaming file: %w", err)
-		}
-		if err := os.Chmod(path, 0o755); err != nil {
-			return fmt.Errorf("error making file executable: %w", err)
-		}
-		return nil
+		return fmt.Errorf("refusing unverified firmware: no expected hash")
 	}
+	sigBasePath := path + ".sig"
+	if err := downloadFile(ctx, sigBasePath, sigURL, nil, nil); err != nil {
+		_ = os.Remove(unverifiedPath)
+		return fmt.Errorf("signature download failed: %w", err)
+	}
+	sigPath := sigBasePath + ".unverified"
+	sigPresent, sigErr := verifyFileSignature(unverifiedPath, sigPath, scopedLogger)
+	_ = os.Remove(sigPath)
+	if sigErr != nil || !sigPresent {
+		_ = os.Remove(unverifiedPath)
+		if sigErr == nil {
+			sigErr = fmt.Errorf("signature file missing")
+		}
+		return fmt.Errorf("signature verification failed: %w", sigErr)
+	}
+	scopedLogger.Info().Str("path", path).Msg("firmware signature verified, proceeding to hash check")
 
 	fileToHash, err := os.Open(unverifiedPath)
 	if err != nil {
@@ -1488,25 +945,7 @@ func TryUpdate(ctx context.Context, deviceId string) error {
 			Msg("System update available")
 
 		systemTarPath := "/userdata/picokvm/update_system.tar"
-		if updateSource == updateSourceGithub || updateSource == updateSourceGitee {
-			err := prepareSystemUpdateTarFromKvmSystemZip(
-				ctx,
-				remote.SystemUrl,
-				systemTarPath,
-				&otaState.SystemDownloadProgress,
-				&otaState.SystemDownloadSpeedBps,
-				&otaState.SystemVerificationProgress,
-				remote.SystemSigUrl,
-				remote.SystemHash,
-				&scopedLogger,
-			)
-			if err != nil {
-				otaState.Error = fmt.Sprintf("Error preparing system update: %v", err)
-				scopedLogger.Error().Err(err).Msg("Error preparing system update")
-				triggerOTAStateUpdate()
-				return err
-			}
-		} else {
+		{
 			systemZipPath := "/userdata/picokvm/update_system.zip"
 			err := downloadFile(
 				ctx,
@@ -1731,8 +1170,7 @@ func verifyFileSignature(
 	}
 
 	if _, err := os.Stat(sigPath); os.IsNotExist(err) {
-		scopedLogger.Info().Str("path", sigPath).Msg("signature file not found, skipping signature verification")
-		return false, nil
+		return false, fmt.Errorf("signature file not found: %s", sigPath)
 	}
 
 	sigBytes, err := os.ReadFile(sigPath)
@@ -2089,14 +1527,17 @@ func tryLocalUpdate(ctx context.Context, scopedLogger *zerolog.Logger) error {
 		otaState.AppDownloadProgress = 1
 		triggerOTAStateUpdate()
 
-		// Verify hash if sha256 file exists
+		// Hardened build: a matching hash and a valid signature are both required.
 		hashPath := filepath.Join(pkgDir, "kvm_app.sha256")
-		if _, err := os.Stat(hashPath); err == nil {
-			if err := verifyLocalPackageHash(appBinUnverifiedPath, hashPath, scopedLogger); err != nil {
-				otaState.Error = fmt.Sprintf("Failed to verify app hash: %v", err)
-				triggerOTAStateUpdate()
-				return err
-			}
+		if err := verifyLocalPackageHash(appBinUnverifiedPath, hashPath, scopedLogger); err != nil {
+			otaState.Error = fmt.Sprintf("Failed to verify app hash: %v", err)
+			triggerOTAStateUpdate()
+			return err
+		}
+		if _, err := verifyFileSignature(appBinUnverifiedPath, filepath.Join(pkgDir, "kvm_app.sig"), scopedLogger); err != nil {
+			otaState.Error = fmt.Sprintf("Failed to verify app signature: %v", err)
+			triggerOTAStateUpdate()
+			return err
 		}
 
 		otaState.AppVerificationProgress = 1
@@ -2136,14 +1577,17 @@ func tryLocalUpdate(ctx context.Context, scopedLogger *zerolog.Logger) error {
 		otaState.SystemDownloadProgress = 1
 		triggerOTAStateUpdate()
 
-		// Verify hash if sha256 file exists
+		// Hardened build: a matching hash and a valid signature are both required.
 		hashPath := filepath.Join(pkgDir, "update_system.zip.sha256")
-		if _, err := os.Stat(hashPath); err == nil {
-			if err := verifyLocalPackageHash(systemPath, hashPath, scopedLogger); err != nil {
-				otaState.Error = fmt.Sprintf("Failed to verify system hash: %v", err)
-				triggerOTAStateUpdate()
-				return err
-			}
+		if err := verifyLocalPackageHash(systemPath, hashPath, scopedLogger); err != nil {
+			otaState.Error = fmt.Sprintf("Failed to verify system hash: %v", err)
+			triggerOTAStateUpdate()
+			return err
+		}
+		if _, err := verifyFileSignature(systemPath, filepath.Join(pkgDir, "update_system.zip.sig"), scopedLogger); err != nil {
+			otaState.Error = fmt.Sprintf("Failed to verify system signature: %v", err)
+			triggerOTAStateUpdate()
+			return err
 		}
 
 		otaState.SystemVerificationProgress = 1

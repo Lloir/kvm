@@ -8,13 +8,9 @@ import (
 	"github.com/beevik/ntp"
 )
 
+// Only the public NTP pool by default (no vendor hosts). DHCP-supplied NTP servers
+// are still honoured by the caller.
 var defaultNTPServers = []string{
-	"time.apple.com",
-	"time.aws.com",
-	"time.windows.com",
-	"time.google.com",
-	"162.159.200.123",   // time.cloudflare.com IPv4
-	"2606:4700:f1::123", // time.cloudflare.com IPv6
 	"0.pool.ntp.org",
 	"1.pool.ntp.org",
 	"2.pool.ntp.org",

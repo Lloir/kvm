@@ -52,8 +52,6 @@ export default function BottomBarMobile() {
 
   const peerConnectionState = useRTCStore(state => state.peerConnectionState);
   const tailScaleConnectionState = useVpnStore(state => state.tailScaleConnectionState);
-  const zeroTierConnectionState = useVpnStore(state => state.zeroTierConnectionState);
-  const tunnelEntries = useVpnStore(state => state.tunnelEntries);
   const usbState = useHidStore(state => state.usbState);
   const usbEmulationEnabled = useHidStore(state => state.usbEmulationEnabled);
   const usbActive = usbEmulationEnabled && usbState === "configured";
@@ -151,7 +149,7 @@ export default function BottomBarMobile() {
         </div>
         <div onClick={() => { setDisableFocusTrap(true); toggleSidebarView("RemoteStatus"); }}>
           <ConnectionStatusButton
-            icon={<NetworkSVG style={{ color: remoteIconColor(tailScaleConnectionState, zeroTierConnectionState, tunnelEntries) }} />}
+            icon={<NetworkSVG style={{ color: remoteIconColor(tailScaleConnectionState) }} />}
             text={$at("Remote")}
             isActive={false}
           />

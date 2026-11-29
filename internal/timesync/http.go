@@ -9,15 +9,8 @@ import (
 	"time"
 )
 
-var defaultHTTPUrls = []string{
-	"http://www.gstatic.com/generate_204",
-	"http://cp.cloudflare.com/",
-	"http://edge-http.microsoft.com/captiveportal/generate_204",
-	// Firefox, Apple, and Microsoft have inconsistent results, so we don't use it
-	// "http://detectportal.firefox.com/",
-	// "http://www.apple.com/library/test/success.html",
-	// "http://www.msftconnecttest.com/connecttest.txt",
-}
+// No third-party HTTP time/captive-portal probes by default.
+var defaultHTTPUrls = []string{}
 
 func DefaultHTTPUrls() []string {
 	urls := make([]string, len(defaultHTTPUrls))

@@ -202,7 +202,9 @@ type SessionConfig struct {
 	Logger     *zerolog.Logger
 }
 
-const DefaultSTUN = "stun:stun.l.google.com:19302"
+// DefaultSTUN is empty in this build: no third-party STUN server is contacted unless
+// the owner configures one. Tailscale (or LAN) paths do not need it.
+const DefaultSTUN = ""
 
 func buildICEServers() []webrtc.ICEServer {
 	if config == nil {
@@ -214,7 +216,10 @@ func buildICEServers() []webrtc.ICEServer {
 		stunURL = DefaultSTUN
 	}
 
-	servers := []webrtc.ICEServer{{URLs: []string{stunURL}}}
+	servers := []webrtc.ICEServer{}
+	if stunURL != "" {
+		servers = append(servers, webrtc.ICEServer{URLs: []string{stunURL}})
+	}
 	for _, turnServer := range config.TurnServers {
 		if turnServer.URL == "" {
 			continue

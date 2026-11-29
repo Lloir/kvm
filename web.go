@@ -190,8 +190,11 @@ func setupRouter() *gin.Engine {
 		protected.GET("/storage/sd-download", handleSDDownloadHttp)
 		protected.POST("/api/rpc", handleRpcRequest)
 		protected.GET("/api/ice-servers", handleGetIceServers)
-		protected.GET("/terminal/ws", handleTerminalWS)
-		protected.GET("/serial/ws", handleSerialWS)
+		// Root web terminal and serial console are opt-in (config.EnableWebTerminal).
+		if config.EnableWebTerminal {
+			protected.GET("/terminal/ws", handleTerminalWS)
+			protected.GET("/serial/ws", handleSerialWS)
+		}
 		protected.GET("/video/stream", handleVideoStream)
 	}
 
@@ -354,9 +357,8 @@ func handleLocalWebRTCSignal(c *gin.Context) {
 
 	scopedLogger.Info().Msg("new websocket connection established")
 
-	// Create WebSocket options with InsecureSkipVerify to bypass origin check
+	// Same-origin enforced: the library rejects cross-origin websocket upgrades.
 	wsOptions := &websocket.AcceptOptions{
-		InsecureSkipVerify: true, // Allow connections from any origin
 		OnPingReceived: func(ctx context.Context, payload []byte) bool {
 			scopedLogger.Debug().Bytes("payload", payload).Msg("ping frame received")
 
