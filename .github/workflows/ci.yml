@@ -129,16 +129,31 @@ jobs:
           (cd stock && tar --format=gnu -cf ../out/update_system.tar uboot.img boot.img system.img)
           cp kvm_app out/kvm_app
           [ -f kvm_app.sig ] && cp kvm_app.sig out/kvm_app.sig || true
+
+          # Package for the device's "local update" upload (Settings > Version > local):
+          # a ZIP with version.txt, kvm_app and update_system.zip (a zip holding update_system.tar).
+          app_version=$(sed -n 's/^VERSION ?= *//p' Makefile | head -1)
+          mkdir pkg
+          printf 'AppVersion: %s\nSystemVersion: 0.1.10\n' "$app_version" > pkg/version.txt
+          cp kvm_app pkg/kvm_app
+          [ -f kvm_app.sig ] && cp kvm_app.sig pkg/kvm_app.sig || true
+          (cd out && zip -q ../pkg/update_system.zip update_system.tar)
+          (cd pkg && sha256sum kvm_app | cut -d' ' -f1 > kvm_app.sha256 && sha256sum update_system.zip | cut -d' ' -f1 > update_system.zip.sha256)
+          (cd pkg && zip -q ../out/picokvm-local-package.zip *)
+          unzip -l out/picokvm-local-package.zip
           cat > out/FLASH_NOTES.txt <<'NOTES'
           Hardened PicoKVM image (UNTESTED ON HARDWARE, UNSIGNED).
-          - update_system.tar = uboot.img + boot.img + system.img (hardened). Flash over USB in
-            maskrom mode with Rockchip tools; the on-device updater will refuse it (no signature).
+          - picokvm-local-package.zip: upload it in the device UI (Settings > Version > update source
+            "local"). It contains version.txt, kvm_app and update_system.zip. A device still running the
+            stock Luckfox app accepts it; a hardened build refuses it unless the package is signed.
+          - update_system.tar = uboot.img + boot.img + system.img (hardened). Alternatively flash it over
+            USB in maskrom mode with Rockchip tools.
           - kvm_app is also baked into the image and installed to /userdata once on first boot.
           - First boot: no telnet/SSH, root locked. Open the web UI on the LAN (80/443) and paste a
             Tailscale auth key (Settings > Access); the LAN window then closes.
           - Recovery: UART console or maskrom reflash. Keep the stock image to roll back.
           NOTES
-          (cd out && sha256sum update_system.tar kvm_app > SHA256SUMS && cat SHA256SUMS)
+          (cd out && sha256sum update_system.tar kvm_app picokvm-local-package.zip > SHA256SUMS && cat SHA256SUMS)
           {
             echo "### Hardened image built"
             echo '```'; cat out/SHA256SUMS; echo '```'
