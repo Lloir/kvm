@@ -33,6 +33,9 @@ export default defineConfig(({ mode, command }) => {
 
   return {
     plugins,
+    // Keep function/component names in the production bundle so React's component stack in a
+    // crash report (and the error screen) is readable instead of minified.
+    esbuild: { keepNames: true },
     build: {
       outDir: isCloud ? "dist" : "../static",
       chunkSizeWarningLimit: 4096,
